@@ -1,0 +1,14 @@
+{
+  "name": "carte-contro-la-perdizione",
+  "version": "1.0.0",
+  "description": "Un gioco orribilmente divertente",
+  "main": "server.js",
+  "scripts": {
+    "server": "cd server && node server.js",
+    "dev-server": "cd server && nodemon server.js",
+    "client": "cd client && npm start",
+    "build": "cd client && npm run build",
+    "install-server": "cd server && npm install",
+    "install-client": "cd client && npm install"
+  }
+}
