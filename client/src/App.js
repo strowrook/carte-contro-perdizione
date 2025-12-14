@@ -20,9 +20,13 @@ const CarteControLaPerdizione = () => {
   const [showCopied, setShowCopied] = useState(false);
   const [currentRoom, setCurrentRoom] = useState(null);
   const [joinMode, setJoinMode] = useState(false);
+  const [showQR, setShowQR] = useState(false);
+  const [qrCodeDataUrl, setQrCodeDataUrl] = useState('');
+  const [masterVotes, setMasterVotes] = useState({});
+  const [kickVotes, setKickVotes] = useState({});
+  const qrRef = useRef(null);
 
   useEffect(() => {
-    // Check if URL has room code
     const urlParams = new URLSearchParams(window.location.search);
     const urlRoomCode = urlParams.get('room');
     if (urlRoomCode) {
@@ -30,15 +34,30 @@ const CarteControLaPerdizione = () => {
       setJoinMode(true);
     }
 
-    // Socket event listeners
+    const handleClickOutside = (event) => {
+      if (qrRef.current && !qrRef.current.contains(event.target)) {
+        setShowQR(false);
+      }
+    };
+
+    if (showQR) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [showQR]);
+
+  useEffect(() => {
     socket.on('roomCreated', ({ roomCode, playerId, room }) => {
       setRoomCode(roomCode);
       setCurrentPlayerId(playerId);
       setPlayers(room.players);
       setCurrentRoom(room);
       setGameState('lobby');
-      // Update URL
       window.history.pushState({}, '', `?room=${roomCode}`);
+      generateQRCode(roomCode);
     });
 
     socket.on('joinedRoom', ({ playerId, room, hand }) => {
@@ -57,10 +76,16 @@ const CarteControLaPerdizione = () => {
     socket.on('masterVotingStarted', (room) => {
       setGameState('voting');
       setCurrentRoom(room);
+      setMasterVotes({});
     });
 
-    socket.on('masterVoteReceived', (room) => {
+    socket.on('masterVoteReceived', ({ votes, room }) => {
+      setMasterVotes(votes || {});
       setCurrentRoom(room);
+    });
+
+    socket.on('kickVoteReceived', ({ votes, targetId }) => {
+      setKickVotes(prev => ({ ...prev, [targetId]: votes }));
     });
 
     socket.on('roundStarted', (room) => {
@@ -99,6 +124,11 @@ const CarteControLaPerdizione = () => {
     socket.on('playerKicked', ({ targetId, room }) => {
       setPlayers(room.players);
       setCurrentRoom(room);
+      setKickVotes(prev => {
+        const newVotes = { ...prev };
+        delete newVotes[targetId];
+        return newVotes;
+      });
       if (targetId === currentPlayerId) {
         alert('Sei stato espulso dalla stanza');
         leaveRoom();
@@ -120,6 +150,7 @@ const CarteControLaPerdizione = () => {
       socket.off('playerJoined');
       socket.off('masterVotingStarted');
       socket.off('masterVoteReceived');
+      socket.off('kickVoteReceived');
       socket.off('roundStarted');
       socket.off('handUpdate');
       socket.off('cardsSubmitted');
@@ -129,7 +160,7 @@ const CarteControLaPerdizione = () => {
       socket.off('playerLeft');
       socket.off('error');
     };
-  }, [currentPlayerId, roomCode]);
+  }, [currentPlayerId]);
 
   const createRoom = () => {
     if (!playerName.trim()) return;
@@ -173,6 +204,10 @@ const CarteControLaPerdizione = () => {
     }
   };
 
+  const removeSelectedCard = (cardId) => {
+    setSelectedCards(selectedCards.filter(c => c.id !== cardId));
+  };
+
   const submitCards = () => {
     if (selectedCards.length !== blackCard.buchi) return;
     
@@ -193,6 +228,19 @@ const CarteControLaPerdizione = () => {
     navigator.clipboard.writeText(shareUrl);
     setShowCopied(true);
     setTimeout(() => setShowCopied(false), 2000);
+  };
+
+  const generateQRCode = (code) => {
+    const shareUrl = `${window.location.origin}${window.location.pathname}?room=${code}`;
+    const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(shareUrl)}`;
+    setQrCodeDataUrl(qrUrl);
+  };
+
+  const toggleQRCode = () => {
+    if (!showQR && !qrCodeDataUrl) {
+      generateQRCode(roomCode);
+    }
+    setShowQR(!showQR);
   };
 
   const voteToRemove = (playerId) => {
@@ -221,9 +269,21 @@ const CarteControLaPerdizione = () => {
     return player?.isMaster || false;
   };
 
+  const isRoomHost = () => {
+    const player = getCurrentPlayer();
+    return player?.isHost || false;
+  };
+
+  const getVoteCount = (playerId, votesObj) => {
+    return Object.values(votesObj).filter(id => id === playerId).length;
+  };
+
+  const hasVoted = (votesObj) => {
+    return currentPlayerId in votesObj;
+  };
+
   return (
     <div className="min-h-screen bg-black text-white p-4 relative overflow-hidden">
-      {/* Fullscreen button */}
       <button
         onClick={toggleFullscreen}
         className="fixed top-4 right-4 z-50 p-3 bg-white/10 hover:bg-white/20 rounded-lg backdrop-blur-sm transition-all duration-300 hover:scale-110"
@@ -231,7 +291,6 @@ const CarteControLaPerdizione = () => {
         <Maximize className="w-5 h-5" />
       </button>
 
-      {/* Player name and Players button */}
       {gameState !== 'menu' && getCurrentPlayer() && (
         <div className="fixed top-4 right-20 z-50 flex items-center gap-3">
           <div className="flex items-center gap-2 bg-white/10 backdrop-blur-sm rounded-lg px-4 py-3">
@@ -247,7 +306,6 @@ const CarteControLaPerdizione = () => {
         </div>
       )}
 
-      {/* Players panel */}
       {showPlayers && (
         <div className="fixed right-4 top-20 z-40 bg-gray-900/95 backdrop-blur-xl rounded-2xl p-6 max-w-xs w-full border border-white/20 shadow-2xl">
           <h3 className="text-xl font-bold mb-4 flex items-center gap-2">
@@ -266,6 +324,11 @@ const CarteControLaPerdizione = () => {
                   {player.isMaster && <Crown className="w-4 h-4 text-yellow-400" />}
                   <span className="font-medium">{player.name}</span>
                   {player.kicked && <span className="text-xs text-red-400">(Espulso)</span>}
+                  {kickVotes[player.id] > 0 && (
+                    <span className="text-xs bg-red-600/50 px-2 py-1 rounded">
+                      {kickVotes[player.id]} voti
+                    </span>
+                  )}
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="bg-white/20 px-2 py-1 rounded text-sm">{player.score}</span>
@@ -293,7 +356,6 @@ const CarteControLaPerdizione = () => {
       )}
 
       <div className="relative z-10 max-w-7xl mx-auto">
-        {/* Menu */}
         {gameState === 'menu' && (
           <div className="min-h-screen flex items-center justify-center">
             <div className="text-center space-y-8">
@@ -367,7 +429,6 @@ const CarteControLaPerdizione = () => {
           </div>
         )}
 
-        {/* Lobby */}
         {gameState === 'lobby' && (
           <div className="min-h-screen flex items-center justify-center">
             <div className="text-center space-y-8 max-w-2xl w-full">
@@ -381,13 +442,39 @@ const CarteControLaPerdizione = () => {
                   <button
                     onClick={copyRoomCode}
                     className="p-3 bg-white/10 hover:bg-white/20 rounded-lg transition-all hover:scale-110"
+                    title="Copia link"
                   >
                     {showCopied ? <Check className="w-6 h-6 text-green-400" /> : <Copy className="w-6 h-6" />}
                   </button>
+                  <button
+                    onClick={toggleQRCode}
+                    className="p-3 bg-white/10 hover:bg-white/20 rounded-lg transition-all hover:scale-110"
+                    title="Mostra QR Code"
+                  >
+                    <QrCode className="w-6 h-6" />
+                  </button>
                 </div>
 
+                {showQR && (
+                  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm">
+                    <div ref={qrRef} className="bg-white p-8 rounded-2xl shadow-2xl">
+                      <h3 className="text-black text-2xl font-bold mb-4 text-center">Scansiona per entrare</h3>
+                      {qrCodeDataUrl && (
+                        <img 
+                          src={qrCodeDataUrl} 
+                          alt="QR Code" 
+                          className="w-80 h-80 mx-auto"
+                        />
+                      )}
+                      <p className="text-black text-center mt-4 font-mono text-lg">
+                        Codice: {roomCode}
+                      </p>
+                    </div>
+                  </div>
+                )}
+
                 <div className="space-y-3 mb-8">
-                  {players.map((player, index) => (
+                  {players.map((player) => (
                     <div
                       key={player.id}
                       className="p-4 bg-white/5 rounded-lg"
@@ -397,7 +484,7 @@ const CarteControLaPerdizione = () => {
                   ))}
                 </div>
 
-                {players.length >= 3 && (
+                {isRoomHost() && players.length >= 3 && (
                   <button
                     onClick={startMasterVoting}
                     className="w-full px-8 py-4 bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 rounded-xl font-bold text-lg transition-all duration-300 hover:scale-105 shadow-xl"
@@ -408,12 +495,14 @@ const CarteControLaPerdizione = () => {
                 {players.length < 3 && (
                   <p className="text-white/60">Aspettando altri giocatori... (minimo 3)</p>
                 )}
+                {!isRoomHost() && players.length >= 3 && (
+                  <p className="text-white/60">In attesa che l'host avvii la votazione...</p>
+                )}
               </div>
             </div>
           </div>
         )}
 
-        {/* Master Voting */}
         {gameState === 'voting' && (
           <div className="min-h-screen flex items-center justify-center">
             <div className="text-center space-y-8 max-w-2xl w-full">
@@ -423,24 +512,41 @@ const CarteControLaPerdizione = () => {
               </h2>
               
               <div className="grid grid-cols-2 gap-4">
-                {players.map((player) => (
-                  <button
-                    key={player.id}
-                    onClick={() => voteForMaster(player.id)}
-                    className="p-6 rounded-xl font-bold text-xl transition-all duration-300 hover:scale-105 bg-white/10 hover:bg-white/20"
-                  >
-                    {player.name}
-                  </button>
-                ))}
+                {players.map((player) => {
+                  const votes = getVoteCount(player.id, masterVotes);
+                  const voted = hasVoted(masterVotes);
+                  
+                  return (
+                    <button
+                      key={player.id}
+                      onClick={() => voteForMaster(player.id)}
+                      disabled={voted}
+                      className={`p-6 rounded-xl font-bold text-xl transition-all duration-300 ${
+                        voted ? 'opacity-50 cursor-not-allowed' : 'hover:scale-105'
+                      } bg-white/10 hover:bg-white/20 relative`}
+                    >
+                      {player.name}
+                      {votes > 0 && (
+                        <span className="absolute top-2 right-2 bg-yellow-500 text-black text-sm px-2 py-1 rounded-full">
+                          {votes}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
               </div>
+              
+              {hasVoted(masterVotes) && (
+                <p className="text-white/70 animate-pulse">
+                  Hai votato! Aspettando gli altri...
+                </p>
+              )}
             </div>
           </div>
         )}
 
-        {/* Playing */}
         {gameState === 'playing' && (
           <div className="min-h-screen py-8">
-            {/* Black Card */}
             <div className="mb-8 flex justify-center">
               <div className="bg-black border-4 border-white rounded-xl p-6 w-80 h-56 shadow-2xl transform hover:scale-105 transition-transform duration-300">
                 <p className="text-2xl font-bold leading-relaxed text-left" style={{fontFamily: 'Arial Black, sans-serif'}}>
@@ -449,7 +555,6 @@ const CarteControLaPerdizione = () => {
               </div>
             </div>
 
-            {/* Force judging button for master */}
             {isMaster() && (
               <div className="text-center mb-6">
                 <button
@@ -461,7 +566,6 @@ const CarteControLaPerdizione = () => {
               </div>
             )}
 
-            {/* Selected Cards Display */}
             {selectedCards.length > 0 && !isMaster() && (
               <div className="mb-6">
                 <h3 className="text-xl font-bold mb-3 text-center">Carte Selezionate:</h3>
@@ -469,9 +573,15 @@ const CarteControLaPerdizione = () => {
                   {selectedCards.map((card, index) => (
                     <div
                       key={index}
-                      className="bg-white text-black rounded-xl p-4 shadow-xl w-48 h-32 flex items-start"
+                      className="bg-white text-black rounded-xl p-4 shadow-xl w-48 h-32 flex items-start relative"
                     >
-                      <p className="font-bold text-left text-base leading-tight" style={{fontFamily: 'Arial, sans-serif'}}>
+                      <button
+                        onClick={() => removeSelectedCard(card.id)}
+                        className="absolute top-1 right-1 bg-red-600 text-white rounded-full p-1 hover:bg-red-700 transition-colors"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                      <p className="font-bold text-left text-base leading-tight pr-6" style={{fontFamily: 'Arial, sans-serif'}}>
                         {card.text}
                       </p>
                     </div>
@@ -490,7 +600,6 @@ const CarteControLaPerdizione = () => {
               </div>
             )}
 
-            {/* Staged card and confirm button */}
             {stagedCard && !isMaster() && selectedCards.length < blackCard?.buchi && (
               <div className="mb-6 flex flex-col items-center gap-3">
                 <div className="bg-yellow-400 text-black rounded-xl p-4 shadow-xl w-48 h-32 flex items-start ring-4 ring-yellow-300">
@@ -507,7 +616,6 @@ const CarteControLaPerdizione = () => {
               </div>
             )}
 
-            {/* White Cards Hand */}
             {!isMaster() && whiteCards.length > 0 && (
               <div className="px-4">
                 <h3 className="text-2xl font-bold mb-4 text-center">Le tue carte:</h3>
@@ -536,7 +644,6 @@ const CarteControLaPerdizione = () => {
               </div>
             )}
 
-            {/* Master waiting */}
             {isMaster() && (
               <div className="text-center space-y-6">
                 <p className="text-2xl animate-pulse">Aspettando che gli altri giocatori selezionino le carte...</p>
@@ -548,7 +655,6 @@ const CarteControLaPerdizione = () => {
           </div>
         )}
 
-        {/* Judging */}
         {gameState === 'judging' && isMaster() && (
           <div className="min-h-screen py-8">
             <div className="mb-8 flex justify-center">

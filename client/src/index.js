@@ -2,12 +2,16 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import './index.css';
 import App from './App';
+import AdminCards from './AdminCards';
 import reportWebVitals from './reportWebVitals';
 
 const root = ReactDOM.createRoot(document.getElementById('root'));
+
+const path = window.location.pathname;
+
 root.render(
   <React.StrictMode>
-    <App />
+    {path === '/admin' ? <AdminCards /> : <App />}
   </React.StrictMode>
 );
 

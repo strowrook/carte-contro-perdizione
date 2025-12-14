@@ -1,5 +1,6 @@
 const express = require("express");
 const app = express();
+app.use(express.json());
 const http = require("http").createServer(app);
 const io = require("socket.io")(http, {
 	cors: {
@@ -8,104 +9,80 @@ const io = require("socket.io")(http, {
 	},
 });
 const path = require("path");
+const fs = require('fs');
+
+// File per salvare le carte
+const CARDS_FILE = path.join(__dirname, 'cards.json');
 
 // Database delle carte
-const CARTE_NERE = [
-	{ id: 1, text: "___: approvato dalle mamme, testato sui bambini.", buchi: 1 },
-	{ id: 2, text: "Cosa mi porta sempre fortuna?", buchi: 1 },
-	{
-		id: 3,
-		text: "Un romantico a lume di candela sarebbe incompleto senza ___.",
-		buchi: 1,
-	},
-	{ id: 4, text: "Qual è il mio superpotere segreto?", buchi: 1 },
-	{ id: 5, text: "___ + ___ = ___", buchi: 3 },
-	{
-		id: 6,
-		text: "Nel nuovo film della Disney, Hannah Montana affronta ___ per la prima volta.",
-		buchi: 1,
-	},
-	{ id: 7, text: "La guerra! A cosa serve?", buchi: 1 },
-	{ id: 8, text: "___ è una trappola!", buchi: 1 },
-	{ id: 9, text: "Che cosa sta rovinando il mio matrimonio?", buchi: 1 },
-	{ id: 10, text: "Cosa uso per impressionare le ragazze?", buchi: 1 },
-	{
-		id: 11,
-		text: "___ è il modo migliore per iniziare la giornata.",
-		buchi: 1,
-	},
-	{ id: 12, text: "La prossima frontiera della medicina: ___", buchi: 1 },
-	{ id: 13, text: "In arresti per ___, ancora una volta...", buchi: 1 },
-	{ id: 14, text: "___ e ___ fanno una coppia perfetta.", buchi: 2 },
-	{
-		id: 15,
-		text: "Quando sarò miliardario, erigerò una statua per commemorare ___.",
-		buchi: 1,
-	},
-];
+// Carica le carte dal file o usa quelle di default
+let CARTE_NERE = [];
+let CARTE_BIANCHE = [];
 
-const CARTE_BIANCHE = [
-	"Urlare e scappare via",
-	"La pubertà",
-	"Un avocado maturo al punto giusto",
-	"I brividi",
-	"Un puledro in una manica",
-	"Leccare le cose per dichiararle tue",
-	"Il patriarcato",
-	"Gandalf",
-	"La mia collezione di vibratori high-tech giapponesi",
-	"Un gesto romantico da poco",
-	"Scientology",
-	"Un sacco di conigli",
-	"Un feto",
-	"Essere in fiamme",
-	"Gli Illuminati",
-	"Un fallo enorme",
-	"La polizia",
-	"Pacman che ingurgita compulsivamente pillole",
-	"Christopher Walken",
-	"Kamikaze",
-	"Un meme",
-	"Justin Bieber",
-	"Il capitalismo",
-	"Fare la cosa giusta",
-	"Batman",
-	"La dittatura",
-	"Uccidere i nazisti col fuoco",
-	"Il mio demone interiore",
-	"Nicolas Cage",
-	"Fare sesso con un fantasma",
-	"Una vita di tristezza",
-	"La morte",
-	"Auschwitz",
-	"Dare il cinque a milioni di angeli",
-	"Dio",
-	"Satana",
-	"Donne nei ruoli decisionali",
-	"La dimensione terza e mezza",
-	"Un attacco di cuore",
-	"Vendere armi ai bambini",
-	"Il terrorismo",
-	"Un'erezione duratura",
-	"L'olocausto",
-	"Putin che cavalca a petto nudo",
-	"Tom Cruise",
-	"Montare un cavallo verso il tramonto",
-	"Gli uomini",
-	"La mia anima",
-	"Il cancro",
-	"Papà",
-	"La masturbazione",
-	"Il mio pene",
-	"Passare gas e fingere niente",
-	"Gli alieni",
-	"Un giro in pony",
-	"Eroina",
-	"Cocaina",
-	"La marijuana",
-	"Gli zombie",
-	"I vampiri",
-];
+function loadCards() {
+  try {
+    if (fs.existsSync(CARDS_FILE)) {
+      const data = JSON.parse(fs.readFileSync(CARDS_FILE, 'utf8'));
+      CARTE_NERE = data.nere || [];
+      CARTE_BIANCHE = data.bianche || [];
+    } else {
+      // Carte di default
+      CARTE_NERE = [
+        { id: 1, text: "___: approvato dalle mamme, testato sui bambini.", buchi: 1 },
+        { id: 2, text: "Cosa mi porta sempre fortuna?", buchi: 1 },
+        { id: 3, text: "Un romantico a lume di candela sarebbe incompleto senza ___.", buchi: 1 },
+        { id: 4, text: "Qual è il mio superpotere segreto?", buchi: 1 },
+        { id: 5, text: "___ + ___ = ___", buchi: 3 },
+        { id: 6, text: "Nel nuovo film della Disney, Hannah Montana affronta ___ per la prima volta.", buchi: 1 },
+        { id: 7, text: "La guerra! A cosa serve?", buchi: 1 },
+        { id: 8, text: "___ è una trappola!", buchi: 1 },
+        { id: 9, text: "Che cosa sta rovinando il mio matrimonio?", buchi: 1 },
+        { id: 10, text: "Cosa uso per impressionare le ragazze?", buchi: 1 },
+        { id: 11, text: "___ è il modo migliore per iniziare la giornata.", buchi: 1 },
+        { id: 12, text: "La prossima frontiera della medicina: ___", buchi: 1 },
+        { id: 13, text: "In arresti per ___, ancora una volta...", buchi: 1 },
+        { id: 14, text: "___ e ___ fanno una coppia perfetta.", buchi: 2 },
+        { id: 15, text: "Quando sarò miliardario, erigerò una statua per commemorare ___.", buchi: 1 }
+      ];
+
+      CARTE_BIANCHE = [
+        "Urlare e scappare via", "La pubertà", "Un avocado maturo al punto giusto",
+        "I brividi", "Un puledro in una manica", "Leccare le cose per dichiararle tue",
+        "Il patriarcato", "Gandalf", "La mia collezione di vibratori high-tech giapponesi",
+        "Un gesto romantico da poco", "Scientology", "Un sacco di conigli",
+        "Un feto", "Essere in fiamme", "Gli Illuminati", "Un fallo enorme",
+        "La polizia", "Pacman che ingurgita compulsivamente pillole",
+        "Christopher Walken", "Kamikaze", "Un meme", "Justin Bieber",
+        "Il capitalismo", "Fare la cosa giusta", "Batman", "La dittatura",
+        "Uccidere i nazisti col fuoco", "Il mio demone interiore", "Nicolas Cage",
+        "Fare sesso con un fantasma", "Una vita di tristezza", "La morte",
+        "Auschwitz", "Dare il cinque a milioni di angeli", "Dio", "Satana",
+        "Donne nei ruoli decisionali", "La dimensione terza e mezza",
+        "Un attacco di cuore", "Vendere armi ai bambini", "Il terrorismo",
+        "Un'erezione duratura", "L'olocausto", "Putin che cavalca a petto nudo",
+        "Tom Cruise", "Montare un cavallo verso il tramonto", "Gli uomini",
+        "La mia anima", "Il cancro", "Papà", "La masturbazione", "Il mio pene",
+        "Passare gas e fingere niente", "Gli alieni", "Un giro in pony",
+        "Eroina", "Cocaina", "La marijuana", "Gli zombie", "I vampiri"
+      ];
+      
+      saveCards();
+    }
+  } catch (error) {
+    console.error('Errore nel caricamento delle carte:', error);
+  }
+}
+
+function saveCards() {
+  try {
+    fs.writeFileSync(CARDS_FILE, JSON.stringify({
+      nere: CARTE_NERE,
+      bianche: CARTE_BIANCHE
+    }, null, 2));
+  } catch (error) {
+    console.error('Errore nel salvataggio delle carte:', error);
+  }
+}
 
 const rooms = new Map();
 
@@ -363,17 +340,23 @@ io.on("connection", (socket) => {
 		io.to(roomCode).emit("masterVotingStarted", room.getState());
 	});
 
-	socket.on("voteMaster", ({ roomCode, candidateId }) => {
+	socket.on('voteMaster', ({ roomCode, candidateId }) => {
 		const room = rooms.get(roomCode);
 		if (!room) return;
 
 		const winnerId = room.voteMaster(socket.id, candidateId);
-
-		io.to(roomCode).emit("masterVoteReceived", room.getState());
-
+		
+		// Invia i voti aggiornati a tutti
+		const votes = {};
+		room.masterVotes.forEach((candidateId, voterId) => {
+			votes[voterId] = candidateId;
+		});
+		
+		io.to(roomCode).emit('masterVoteReceived', { votes, room: room.getState() });
+		
 		if (winnerId) {
 			room.startRound();
-			io.to(roomCode).emit("roundStarted", room.getState());
+			io.to(roomCode).emit('roundStarted', room.getState());
 		}
 	});
 
@@ -447,19 +430,25 @@ io.on("connection", (socket) => {
 		});
 	});
 
-	socket.on("voteKick", ({ roomCode, targetId }) => {
+	socket.on('voteKick', ({ roomCode, targetId }) => {
 		const room = rooms.get(roomCode);
 		if (!room) return;
 
 		const kicked = room.voteKick(socket.id, targetId);
-
+		
+		// Conta i voti per questo target
+		const voteCount = room.kickVotes.get(targetId)?.size || 0;
+		
 		if (kicked) {
-			io.to(roomCode).emit("playerKicked", {
-				targetId,
-				room: room.getState(),
+			io.to(roomCode).emit('playerKicked', {
+			targetId,
+			room: room.getState()
 			});
 		} else {
-			io.to(roomCode).emit("kickVoteReceived", room.getState());
+			io.to(roomCode).emit('kickVoteReceived', {
+			votes: voteCount,
+			targetId
+			});
 		}
 	});
 
@@ -507,6 +496,94 @@ io.on("connection", (socket) => {
 // Serve static files from React app
 app.use(express.static(path.join(__dirname, "client/build")));
 
+// API Routes per gestione carte
+app.get('/api/cards', (req, res) => {
+  res.json({
+    nere: CARTE_NERE,
+    bianche: CARTE_BIANCHE
+  });
+});
+
+app.post('/api/cards/nere', (req, res) => {
+  const { text, buchi } = req.body;
+  if (!text || !buchi) {
+    return res.status(400).json({ error: 'Text e buchi sono richiesti' });
+  }
+  
+  const newCard = {
+    id: CARTE_NERE.length > 0 ? Math.max(...CARTE_NERE.map(c => c.id)) + 1 : 1,
+    text,
+    buchi: parseInt(buchi)
+  };
+  
+  CARTE_NERE.push(newCard);
+  saveCards();
+  res.json(newCard);
+});
+
+app.post('/api/cards/bianche', (req, res) => {
+  const { text } = req.body;
+  if (!text) {
+    return res.status(400).json({ error: 'Text è richiesto' });
+  }
+  
+  CARTE_BIANCHE.push(text);
+  saveCards();
+  res.json({ text });
+});
+
+app.put('/api/cards/nere/:id', (req, res) => {
+  const id = parseInt(req.params.id);
+  const { text, buchi } = req.body;
+  
+  const index = CARTE_NERE.findIndex(c => c.id === id);
+  if (index === -1) {
+    return res.status(404).json({ error: 'Carta non trovata' });
+  }
+  
+  CARTE_NERE[index] = { id, text, buchi: parseInt(buchi) };
+  saveCards();
+  res.json(CARTE_NERE[index]);
+});
+
+app.put('/api/cards/bianche/:index', (req, res) => {
+  const index = parseInt(req.params.index);
+  const { text } = req.body;
+  
+  if (index < 0 || index >= CARTE_BIANCHE.length) {
+    return res.status(404).json({ error: 'Carta non trovata' });
+  }
+  
+  CARTE_BIANCHE[index] = text;
+  saveCards();
+  res.json({ text });
+});
+
+app.delete('/api/cards/nere/:id', (req, res) => {
+  const id = parseInt(req.params.id);
+  const index = CARTE_NERE.findIndex(c => c.id === id);
+  
+  if (index === -1) {
+    return res.status(404).json({ error: 'Carta non trovata' });
+  }
+  
+  CARTE_NERE.splice(index, 1);
+  saveCards();
+  res.json({ success: true });
+});
+
+app.delete('/api/cards/bianche/:index', (req, res) => {
+  const index = parseInt(req.params.index);
+  
+  if (index < 0 || index >= CARTE_BIANCHE.length) {
+    return res.status(404).json({ error: 'Carta non trovata' });
+  }
+  
+  CARTE_BIANCHE.splice(index, 1);
+  saveCards();
+  res.json({ success: true });
+});
+
 // NON serve la route catchall in sviluppo!
 // La commentimo per ora
 // // The "catchall" handler: for any request that doesn't match one above
@@ -518,3 +595,5 @@ const PORT = process.env.PORT || 3000;
 http.listen(PORT, () => {
 	console.log(`Server running on port ${PORT}`);
 });
+
+loadCards();
