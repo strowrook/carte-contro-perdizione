@@ -79,6 +79,11 @@
       "id": 16,
       "text": "Vorrei un kebab con ___, ___ e anche ___",
       "buchi": 3
+    },
+    {
+      "id": 17,
+      "text": "\"Walter! Daltonismo e ___ !\"",
+      "buchi": 1
     }
   ],
   "bianche": [
@@ -144,6 +149,7 @@
     "I vampiri",
     "Tre falafel",
     "Le fettine panate",
-    "Pippo, distruttore di universi"
+    "Pippo, distruttore di universi",
+    "Latte"
   ]
 }

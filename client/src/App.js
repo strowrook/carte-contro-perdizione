@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
+
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Users, Crown, LogOut, X, Maximize, Copy, Check, QrCode } from 'lucide-react';
 import io from 'socket.io-client';
 
@@ -23,13 +24,15 @@ const CarteControLaPerdizione = () => {
   const [selectedCards, setSelectedCards] = useState([]);
   const [stagedCard, setStagedCard] = useState(null);
   const [submissions, setSubmissions] = useState([]);
-  const [isFullscreen, setIsFullscreen] = useState(false);
+
+
+  const [_, setIsFullscreen] = useState(false);
+  const [showQR, setShowQR] = useState(false);
+  const [qrCodeDataUrl, setQrCodeDataUrl] = useState('');
   const [showPlayers, setShowPlayers] = useState(false);
   const [showCopied, setShowCopied] = useState(false);
   const [currentRoom, setCurrentRoom] = useState(null);
   const [joinMode, setJoinMode] = useState(false);
-  const [showQR, setShowQR] = useState(false);
-  const [qrCodeDataUrl, setQrCodeDataUrl] = useState('');
   const [masterVotes, setMasterVotes] = useState({});
   const [kickVotes, setKickVotes] = useState({});
   const qrRef = useRef(null);
@@ -168,12 +171,40 @@ const CarteControLaPerdizione = () => {
       socket.off('playerLeft');
       socket.off('error');
     };
+
+
   }, [currentPlayerId]);
+
+  const leaveRoom = useCallback(() => {
+    if (roomCode) {
+      socket.emit('leaveRoom', { roomCode });
+    }
+    
+    // Reset completo dello state
+    setGameState('menu');
+    setPlayers([]);
+    setCurrentPlayerId(null);
+    setRoomCode('');
+    setWhiteCards([]);
+    setSelectedCards([]);
+    setStagedCard(null);
+    setSubmissions([]);
+    setIsFullscreen(false);
+    setShowPlayers(false);
+    setShowCopied(false);
+    setCurrentRoom(null);
+    setJoinMode(false);
+    setShowQR(false);
+    setQrCodeDataUrl('');
+    setMasterVotes({});
+    setKickVotes({});
+    
+    window.history.pushState({}, '', BASE_PATH || '/');
+  }, [roomCode, BASE_PATH, setIsFullscreen]);
+
 
   const createRoom = () => {
     if (!playerName.trim()) return;
-    console.log(`Player ${playerName} requests to create room`);
-    console.log(socket);
     socket.emit('createRoom', { playerName });
   };
 
@@ -257,17 +288,6 @@ const CarteControLaPerdizione = () => {
     if (window.confirm('Vuoi votare per espellere questo giocatore?')) {
       socket.emit('voteKick', { roomCode, targetId: playerId });
     }
-  };
-
-  const leaveRoom = () => {
-    socket.emit('leaveRoom', { roomCode });
-    setGameState('menu');
-    setPlayers([]);
-    setCurrentPlayerId(null);
-    setRoomCode('');
-    setWhiteCards([]);
-    setSelectedCards([]);
-    window.history.pushState({}, '', BASE_PATH || '/');
   };
 
   const getCurrentPlayer = () => {

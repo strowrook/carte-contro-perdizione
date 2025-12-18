@@ -1,12 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { Plus, Edit2, Trash2, Save, X, AlertCircle } from 'lucide-react';
 
+
 const BASE_PATH = process.env.REACT_APP_BASE_PATH || '';
 
 
 // Rileva se siamo in localhost per usare sempre localhost:3000
 const isDevelopment = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
 const API_URL = isDevelopment ? 'http://localhost:3000' : (process.env.REACT_APP_API_URL || 'http://localhost:3000');
+
+// Funzione per normalizzare gli URL e prevenire doppi slash
+const normalizeUrl = (baseUrl, path) => {
+  return `${baseUrl.replace(/\/$/, '')}${path.replace(/^\//, '')}`;
+};
 
 const AdminCards = () => {
   const [carteNere, setCarteNere] = useState([]);
@@ -24,9 +30,10 @@ const AdminCards = () => {
     loadCards();
   }, []);
 
+
   const loadCards = async () => {
     try {
-      const response = await fetch(`${API_URL}${BASE_PATH}/api/cards`);
+      const response = await fetch(normalizeUrl(API_URL, `${BASE_PATH}/api/cards`));
       const data = await response.json();
       setCarteNere(data.nere);
       setCarteBianche(data.bianche);
@@ -37,46 +44,100 @@ const AdminCards = () => {
     }
   };
 
+
   const addCartaNera = async () => {
-    if (!newNera.text.trim()) return;
+    // Validazione robusta dell'input
+    if (!newNera.text || typeof newNera.text !== 'string' || newNera.text.trim().length === 0) {
+      setError('Il testo della carta è obbligatorio');
+      return;
+    }
+
+    if (!newNera.text.includes('___')) {
+      setError('La carta deve contenere almeno un buco (___)');
+      return;
+    }
+
+    if (typeof newNera.buchi !== 'number' || newNera.buchi < 1 || newNera.buchi > 3) {
+      setError('Il numero di buchi deve essere tra 1 e 3');
+      return;
+    }
+
+    // Sanitizza l'input
+    const sanitizedCard = {
+      text: newNera.text.trim(),
+      buchi: parseInt(newNera.buchi)
+    };
     
+
+
     try {
-      const response = await fetch(`${API_URL}${BASE_PATH}/api/cards`, {
+      const response = await fetch(normalizeUrl(API_URL, `${BASE_PATH}/api/cards/nere`), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(newNera)
+        headers: { 
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
+        body: JSON.stringify(sanitizedCard)
       });
+      
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
       
       const card = await response.json();
       setCarteNere([...carteNere, card]);
       setNewNera({ text: '', buchi: 1 });
       setShowAddNera(false);
+      setError('');
     } catch (err) {
-      setError('Errore nell\'aggiunta della carta');
+      setError('Errore nell\'aggiunta della carta: ' + err.message);
     }
   };
 
+
   const addCartaBianca = async () => {
-    if (!newBianca.trim()) return;
+    // Validazione robusta dell'input
+    if (!newBianca || typeof newBianca !== 'string' || newBianca.trim().length === 0) {
+      setError('Il testo della carta è obbligatorio');
+      return;
+    }
+
+    if (newBianca.trim().length > 200) {
+      setError('Il testo della carta è troppo lungo (max 200 caratteri)');
+      return;
+    }
+
+    // Sanitizza l'input
+    const sanitizedText = newBianca.trim();
     
+
     try {
-      await fetch(`${API_URL}${BASE_PATH}/api/cards/bianche`, {
+      const response = await fetch(normalizeUrl(API_URL, `${BASE_PATH}/api/cards/bianche`), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: newBianca })
+        headers: { 
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
+        body: JSON.stringify({ text: sanitizedText })
       });
       
-      setCarteBianche([...carteBianche, newBianca]);
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      
+      setCarteBianche([...carteBianche, sanitizedText]);
       setNewBianca('');
       setShowAddBianca(false);
+      setError('');
     } catch (err) {
-      setError('Errore nell\'aggiunta della carta');
+      setError('Errore nell\'aggiunta della carta: ' + err.message);
     }
   };
+
 
   const updateCartaNera = async (id) => {
     try {
-      const response = await fetch(`${API_URL}${BASE_PATH}/api/cards/nere/${id}`, {
+      const response = await fetch(normalizeUrl(API_URL, `${BASE_PATH}/api/cards/nere/${id}`), {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(editingNera)
@@ -90,9 +151,10 @@ const AdminCards = () => {
     }
   };
 
+
   const updateCartaBianca = async (index) => {
     try {
-      await fetch(`${API_URL}${BASE_PATH}/api/cards/bianche/${index}`, {
+      await fetch(normalizeUrl(API_URL, `${BASE_PATH}/api/cards/bianche/${index}`), {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text: editingBianca.text })
@@ -107,11 +169,12 @@ const AdminCards = () => {
     }
   };
 
+
   const deleteCartaNera = async (id) => {
     if (!window.confirm('Sei sicuro di voler eliminare questa carta?')) return;
     
     try {
-      await fetch(`${API_URL}${BASE_PATH}/api/cards/nere/${id}`, {
+      await fetch(normalizeUrl(API_URL, `${BASE_PATH}/api/cards/nere/${id}`), {
         method: 'DELETE'
       });
       
@@ -121,11 +184,12 @@ const AdminCards = () => {
     }
   };
 
+
   const deleteCartaBianca = async (index) => {
     if (!window.confirm('Sei sicuro di voler eliminare questa carta?')) return;
     
     try {
-      await fetch(`${API_URL}${BASE_PATH}/api/cards/bianche/${index}`, {
+      await fetch(normalizeUrl(API_URL, `${BASE_PATH}/api/cards/bianche/${index}`), {
         method: 'DELETE'
       });
       

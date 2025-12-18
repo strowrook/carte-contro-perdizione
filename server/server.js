@@ -6,6 +6,7 @@ const http = require('http').createServer(app);
 const path = require('path');
 const fs = require('fs');
 
+
 const NODE_ENV = process.env.NODE_ENV || 'development';
 
 // In development, ignora COMPLETAMENTE i valori del .env
@@ -18,6 +19,28 @@ if (NODE_ENV === 'development') {
   PORT = process.env.PORT || 3000;
   BASE_PATH = process.env.BASE_PATH || '';
 }
+
+// Sistema di logging condizionale
+const logger = {
+  log: (...args) => {
+    if (NODE_ENV === 'development') {
+      console.log(...args);
+    }
+  },
+  error: (...args) => {
+    console.error(...args);
+  },
+  warn: (...args) => {
+    if (NODE_ENV === 'development') {
+      console.warn(...args);
+    }
+  },
+  info: (...args) => {
+    if (NODE_ENV === 'development') {
+      console.info(...args);
+    }
+  }
+};
 
 const io = require('socket.io')(http, {
   cors: {
@@ -33,9 +56,10 @@ app.use(express.json());
 const isDev = NODE_ENV === 'development';
 const isPkg = typeof process.pkg !== 'undefined';
 
-console.log('Environment:', NODE_ENV);
-console.log('Is Development:', isDev);
-console.log('Is PKG:', isPkg);
+
+logger.info('Environment:', NODE_ENV);
+logger.info('Is Development:', isDev);
+logger.info('Is PKG:', isPkg);
 
 // Path per i file statici
 let clientBuildPath;
@@ -47,7 +71,7 @@ if (isPkg) {
   clientBuildPath = path.join(__dirname, '..', 'client', 'build');
 }
 
-console.log('Client build path:', clientBuildPath);
+logger.info('Client build path:', clientBuildPath);
 
 
 // File per salvare le carte
@@ -58,7 +82,7 @@ if (isPkg) {
   CARDS_FILE = path.join(__dirname, 'cards.json');
 }
 
-console.log('Cards file path:', CARDS_FILE);
+logger.info('Cards file path:', CARDS_FILE);
 // Database delle carte
 // Carica le carte dal file o usa quelle di default
 let CARTE_NERE = [];
@@ -70,11 +94,12 @@ function loadCards() {
       const data = JSON.parse(fs.readFileSync(CARDS_FILE, 'utf8'));
       CARTE_NERE = data.nere || [];
       CARTE_BIANCHE = data.bianche || [];
+
     } else {
-      console.error(`Errore, file non trovato al percorso [${CARDS_FILE}]`);
+      logger.error(`File carte non trovato al percorso [${CARDS_FILE}]`);
     }
   } catch (error) {
-    console.error('Errore nel caricamento delle carte:', error);
+    logger.error('Errore nel caricamento delle carte:', error.message);
   }
 }
 
@@ -84,8 +109,9 @@ function saveCards() {
       nere: CARTE_NERE,
       bianche: CARTE_BIANCHE
     }, null, 2));
+    logger.info('Carte salvate con successo');
   } catch (error) {
-    console.error('Errore nel salvataggio delle carte:', error);
+    logger.error('Errore nel salvataggio delle carte:', error.message);
   }
 }
 
@@ -190,6 +216,7 @@ app.delete(`${BASE_PATH}/api/cards/bianche/:index`, (req, res) => {
 
 const rooms = new Map();
 
+
 class Room {
   constructor(code, hostId, hostName) {
     this.code = code;
@@ -201,9 +228,10 @@ class Room {
     this.masterVotes = new Map();
     this.kickVotes = new Map();
     this.usedBlackCards = [];
-    this.usedWhiteCards = []; // <-- QUESTA RIGA ERA MANCANTE O DOPO addPlayer
+    this.usedWhiteCards = [];
+    this.hostId = hostId;
 
-    this.addPlayer(hostId, hostName, true); // Deve essere DOPO l'inizializzazione
+    this.addPlayer(hostId, hostName, true);
   }
 
   addPlayer(id, name, isHost = false) {
@@ -263,6 +291,7 @@ class Room {
     this.masterVotes.clear();
   }
 
+
   voteMaster(voterId, candidateId) {
     this.masterVotes.set(voterId, candidateId);
 
@@ -271,19 +300,21 @@ class Room {
     );
     if (this.masterVotes.size === activePlayers.length) {
       const votes = {};
-      this.masterVotes.forEach((candidateId) => {
-        votes[candidateId] = (votes[candidateId] || 0) + 1;
+      this.masterVotes.forEach((votedCandidateId) => {
+        votes[votedCandidateId] = (votes[votedCandidateId] || 0) + 1;
       });
 
       const winnerId = Object.keys(votes).reduce((a, b) =>
         votes[a] > votes[b] ? a : b
       );
 
+      // Sincronizza correttamente isMaster e masterId
       this.players.forEach((player) => {
         player.isMaster = player.id === winnerId;
       });
 
       this.masterId = winnerId;
+      this.masterVotes.clear(); // Reset voti dopo l'elezione
       return winnerId;
     }
 
@@ -401,78 +432,284 @@ class Room {
   }
 }
 
+
 // Socket.IO connection handling
 io.on("connection", (socket) => {
-  console.log("User connected:", socket.id);
+  // Add socket to tracking for cleanup
+  socket.data.isConnected = true;
 
   socket.on("createRoom", ({ playerName }) => {
-    const roomCode = Math.random().toString(36).substring(2, 8).toUpperCase();
-    const room = new Room(roomCode, socket.id, playerName);
-    rooms.set(roomCode, room);
+    try {
+      // Validate input
+      if (!playerName || typeof playerName !== 'string' || playerName.trim().length === 0) {
+        socket.emit("error", { message: "Nome giocatore non valido" });
+        return;
+      }
 
-    socket.join(roomCode);
-    socket.emit("roomCreated", {
-      roomCode,
-      playerId: socket.id,
-      room: room.getState(),
-    });
+      const roomCode = Math.random().toString(36).substring(2, 8).toUpperCase();
+      const room = new Room(roomCode, socket.id, playerName.trim());
+      rooms.set(roomCode, room);
+
+      socket.join(roomCode);
+      socket.emit("roomCreated", {
+        roomCode,
+        playerId: socket.id,
+        room: room.getState(),
+      });
+
+    } catch (error) {
+      logger.error("Errore nella creazione stanza:", error.message);
+      socket.emit("error", { message: "Errore interno nella creazione della stanza" });
+    }
   });
+
 
   socket.on("joinRoom", ({ roomCode, playerName }) => {
-    const room = rooms.get(roomCode);
-    if (!room) {
-      socket.emit("error", { message: "Stanza non trovata" });
-      return;
+    try {
+      // Validate input
+      if (!roomCode || typeof roomCode !== 'string' || roomCode.trim().length === 0) {
+        socket.emit("error", { message: "Codice stanza non valido" });
+        return;
+      }
+      
+      if (!playerName || typeof playerName !== 'string' || playerName.trim().length === 0) {
+        socket.emit("error", { message: "Nome giocatore non valido" });
+        return;
+      }
+
+      const room = rooms.get(roomCode.toUpperCase().trim());
+      if (!room) {
+        socket.emit("error", { message: "Stanza non trovata" });
+        return;
+      }
+
+      room.addPlayer(socket.id, playerName.trim());
+      socket.join(roomCode.toUpperCase().trim());
+
+      io.to(roomCode.toUpperCase().trim()).emit("playerJoined", room.getState());
+      socket.emit("joinedRoom", {
+        playerId: socket.id,
+        room: room.getState(),
+        hand: room.players.get(socket.id).hand,
+      });
+
+    } catch (error) {
+      logger.error("Errore nell'accesso alla stanza:", error.message);
+      socket.emit("error", { message: "Errore interno nell'accesso alla stanza" });
     }
-
-    room.addPlayer(socket.id, playerName);
-    socket.join(roomCode);
-
-    io.to(roomCode).emit("playerJoined", room.getState());
-    socket.emit("joinedRoom", {
-      playerId: socket.id,
-      room: room.getState(),
-      hand: room.players.get(socket.id).hand,
-    });
   });
+
 
   socket.on("startMasterVoting", ({ roomCode }) => {
-    const room = rooms.get(roomCode);
-    if (!room) return;
+    try {
+      if (!roomCode || typeof roomCode !== 'string') {
+        socket.emit("error", { message: "Codice stanza non valido" });
+        return;
+      }
 
-    room.startMasterVoting();
-    io.to(roomCode).emit("masterVotingStarted", room.getState());
-  });
+      const room = rooms.get(roomCode);
+      if (!room) {
+        socket.emit("error", { message: "Stanza non trovata" });
+        return;
+      }
 
-  socket.on('voteMaster', ({ roomCode, candidateId }) => {
-    const room = rooms.get(roomCode);
-    if (!room) return;
+      const player = room.players.get(socket.id);
+      if (!player || !player.isHost) {
+        socket.emit("error", { message: "Solo l'host può avviare la votazione" });
+        return;
+      }
 
-    const winnerId = room.voteMaster(socket.id, candidateId);
-    
-    // Invia i voti aggiornati a tutti
-    const votes = {};
-    room.masterVotes.forEach((candidateId, voterId) => {
-      votes[voterId] = candidateId;
-    });
-    
-    io.to(roomCode).emit('masterVoteReceived', { votes, room: room.getState() });
-    
-    if (winnerId) {
-      room.startRound();
-      io.to(roomCode).emit('roundStarted', room.getState());
+      room.startMasterVoting();
+      io.to(roomCode).emit("masterVotingStarted", room.getState());
+
+    } catch (error) {
+      logger.error("Errore nell'avvio votazione master:", error.message);
+      socket.emit("error", { message: "Errore interno nell'avvio della votazione" });
     }
   });
 
+
+  socket.on('voteMaster', ({ roomCode, candidateId }) => {
+    try {
+      if (!roomCode || typeof roomCode !== 'string' || !candidateId) {
+        socket.emit("error", { message: "Parametri non validi per la votazione" });
+        return;
+      }
+
+      const room = rooms.get(roomCode);
+      if (!room) {
+        socket.emit("error", { message: "Stanza non trovata" });
+        return;
+      }
+
+      const player = room.players.get(socket.id);
+      if (!player || room.gameState !== "voting") {
+        socket.emit("error", { message: "Non puoi votare in questo momento" });
+        return;
+      }
+
+      const candidate = room.players.get(candidateId);
+      if (!candidate) {
+        socket.emit("error", { message: "Candidato non valido" });
+        return;
+      }
+
+      const winnerId = room.voteMaster(socket.id, candidateId);
+      
+      // Invia i voti aggiornati a tutti
+      const votes = {};
+      room.masterVotes.forEach((votedCandidateId, voterId) => {
+        votes[voterId] = votedCandidateId;
+      });
+      
+      io.to(roomCode).emit('masterVoteReceived', { votes, room: room.getState() });
+      
+      if (winnerId) {
+        room.startRound();
+        io.to(roomCode).emit('roundStarted', room.getState());
+      }
+
+    } catch (error) {
+      logger.error("Errore nella votazione master:", error.message);
+      socket.emit("error", { message: "Errore interno nella votazione" });
+    }
+  });
+
+
   socket.on("submitCards", ({ roomCode, cardIds }) => {
-    const room = rooms.get(roomCode);
-    if (!room) return;
+    try {
+      if (!roomCode || typeof roomCode !== 'string' || !Array.isArray(cardIds)) {
+        socket.emit("error", { message: "Parametri non validi per l'invio delle carte" });
+        return;
+      }
 
-    const allSubmitted = room.submitCards(socket.id, cardIds);
+      const room = rooms.get(roomCode);
+      if (!room) {
+        socket.emit("error", { message: "Stanza non trovata" });
+        return;
+      }
 
-    io.to(roomCode).emit("cardsSubmitted", room.getState());
+      if (room.gameState !== "playing") {
+        socket.emit("error", { message: "Non puoi inviare carte in questo momento" });
+        return;
+      }
 
-    if (allSubmitted) {
+      const player = room.players.get(socket.id);
+      if (!player || player.isMaster || player.kicked) {
+        socket.emit("error", { message: "Non puoi inviare carte in questo momento" });
+        return;
+      }
+
+      // Validate card IDs
+      for (const cardId of cardIds) {
+        if (typeof cardId !== 'number') {
+          socket.emit("error", { message: "ID carta non valido" });
+          return;
+        }
+      }
+
+      const allSubmitted = room.submitCards(socket.id, cardIds);
+
+      io.to(roomCode).emit("cardsSubmitted", room.getState());
+
+      if (allSubmitted) {
+        room.gameState = "judging";
+        const submissions = Array.from(room.submissions.entries()).map(
+          ([playerId, cards]) => ({
+            playerId,
+            cards,
+          })
+        );
+        io.to(roomCode).emit("judgingPhase", {
+          ...room.getState(),
+          submissions,
+        });
+      }
+
+    } catch (error) {
+      logger.error("Errore nell'invio delle carte:", error.message);
+      socket.emit("error", { message: "Errore interno nell'invio delle carte" });
+    }
+  });
+
+
+  socket.on("selectWinner", ({ roomCode, winnerId }) => {
+    try {
+      if (!roomCode || typeof roomCode !== 'string' || !winnerId) {
+        socket.emit("error", { message: "Parametri non validi per la selezione del vincitore" });
+        return;
+      }
+
+      const room = rooms.get(roomCode);
+      if (!room) {
+        socket.emit("error", { message: "Stanza non trovata" });
+        return;
+      }
+
+      if (room.gameState !== "judging") {
+        socket.emit("error", { message: "Non puoi selezionare un vincitore in questo momento" });
+        return;
+      }
+
+      const player = room.players.get(socket.id);
+      if (!player || !player.isMaster) {
+        socket.emit("error", { message: "Solo il master può selezionare il vincitore" });
+        return;
+      }
+
+      const winner = room.players.get(winnerId);
+      if (!winner) {
+        socket.emit("error", { message: "Vincitore non valido" });
+        return;
+      }
+
+      room.selectWinner(winnerId);
+
+      const winnerName = winner.name;
+      io.to(roomCode).emit("winnerSelected", {
+        winnerId,
+        winnerName,
+        room: room.getState(),
+      });
+
+      setTimeout(() => {
+        room.startRound();
+        io.to(roomCode).emit("roundStarted", room.getState());
+
+        // Invia le carte a tutti i giocatori non-master
+        room.players.forEach((player, playerId) => {
+          if (!player.isMaster && !player.kicked) {
+            io.to(playerId).emit("handUpdate", { hand: player.hand });
+          }
+        });
+      }, 3000);
+
+    } catch (error) {
+      logger.error("Errore nella selezione del vincitore:", error.message);
+      socket.emit("error", { message: "Errore interno nella selezione del vincitore" });
+    }
+  });
+
+
+  socket.on("forceJudging", ({ roomCode }) => {
+    try {
+      if (!roomCode || typeof roomCode !== 'string') {
+        socket.emit("error", { message: "Codice stanza non valido" });
+        return;
+      }
+
+      const room = rooms.get(roomCode);
+      if (!room) {
+        socket.emit("error", { message: "Stanza non trovata" });
+        return;
+      }
+
+      const player = room.players.get(socket.id);
+      if (!player || !player.isMaster) {
+        socket.emit("error", { message: "Solo il master può forzare la valutazione" });
+        return;
+      }
+
       room.gameState = "judging";
       const submissions = Array.from(room.submissions.entries()).map(
         ([playerId, cards]) => ({
@@ -480,120 +717,158 @@ io.on("connection", (socket) => {
           cards,
         })
       );
+
       io.to(roomCode).emit("judgingPhase", {
         ...room.getState(),
         submissions,
       });
+
+    } catch (error) {
+      logger.error("Errore nel forcing judging:", error.message);
+      socket.emit("error", { message: "Errore interno nel forcing della valutazione" });
     }
   });
 
-  socket.on("selectWinner", ({ roomCode, winnerId }) => {
-    const room = rooms.get(roomCode);
-    if (!room) return;
-
-    room.selectWinner(winnerId);
-
-    const winnerName = room.players.get(winnerId).name;
-    io.to(roomCode).emit("winnerSelected", {
-      winnerId,
-      winnerName,
-      room: room.getState(),
-    });
-
-    setTimeout(() => {
-      room.startRound();
-      io.to(roomCode).emit("roundStarted", room.getState());
-
-      // Invia le carte a tutti i giocatori non-master
-      room.players.forEach((player, playerId) => {
-        if (!player.isMaster && !player.kicked) {
-          io.to(playerId).emit("handUpdate", { hand: player.hand });
-        }
-      });
-    }, 3000);
-  });
-
-  socket.on("forceJudging", ({ roomCode }) => {
-    const room = rooms.get(roomCode);
-    if (!room) return;
-
-    const player = room.players.get(socket.id);
-    if (!player || !player.isMaster) return;
-
-    room.gameState = "judging";
-    const submissions = Array.from(room.submissions.entries()).map(
-      ([playerId, cards]) => ({
-        playerId,
-        cards,
-      })
-    );
-
-    io.to(roomCode).emit("judgingPhase", {
-      ...room.getState(),
-      submissions,
-    });
-  });
 
   socket.on('voteKick', ({ roomCode, targetId }) => {
-    const room = rooms.get(roomCode);
-    if (!room) return;
+    try {
+      if (!roomCode || typeof roomCode !== 'string' || !targetId) {
+        socket.emit("error", { message: "Parametri non validi per il voto di espulsione" });
+        return;
+      }
 
-    const kicked = room.voteKick(socket.id, targetId);
-    
-    // Conta i voti per questo target
-    const voteCount = room.kickVotes.get(targetId)?.size || 0;
-    
-    if (kicked) {
-      io.to(roomCode).emit('playerKicked', {
-      targetId,
-      room: room.getState()
-      });
-    } else {
-      io.to(roomCode).emit('kickVoteReceived', {
-      votes: voteCount,
-      targetId
-      });
+      const room = rooms.get(roomCode);
+      if (!room) {
+        socket.emit("error", { message: "Stanza non trovata" });
+        return;
+      }
+
+      const player = room.players.get(socket.id);
+      const target = room.players.get(targetId);
+      
+      if (!player) {
+        socket.emit("error", { message: "Giocatore non trovato" });
+        return;
+      }
+
+      if (!target) {
+        socket.emit("error", { message: "Target di espulsione non valido" });
+        return;
+      }
+
+      if (player.id === targetId) {
+        socket.emit("error", { message: "Non puoi votare per espellere te stesso" });
+        return;
+      }
+
+      const kicked = room.voteKick(socket.id, targetId);
+      
+      // Conta i voti per questo target
+      const voteCount = room.kickVotes.get(targetId)?.size || 0;
+      
+      if (kicked) {
+        io.to(roomCode).emit('playerKicked', {
+        targetId,
+        room: room.getState()
+        });
+      } else {
+        io.to(roomCode).emit('kickVoteReceived', {
+        votes: voteCount,
+        targetId
+        });
+      }
+
+    } catch (error) {
+      logger.error("Errore nel voto di espulsione:", error.message);
+      socket.emit("error", { message: "Errore interno nel voto di espulsione" });
     }
   });
+
 
   socket.on("requestHand", ({ roomCode }) => {
-    const room = rooms.get(roomCode);
-    if (!room) return;
+    try {
+      if (!roomCode || typeof roomCode !== 'string') {
+        socket.emit("error", { message: "Codice stanza non valido" });
+        return;
+      }
 
-    const player = room.players.get(socket.id);
-    if (!player) return;
+      const room = rooms.get(roomCode);
+      if (!room) {
+        socket.emit("error", { message: "Stanza non trovata" });
+        return;
+      }
 
-    socket.emit("handUpdate", { hand: player.hand });
-  });
+      const player = room.players.get(socket.id);
+      if (!player) {
+        socket.emit("error", { message: "Giocatore non trovato" });
+        return;
+      }
 
-  socket.on("leaveRoom", ({ roomCode }) => {
-    const room = rooms.get(roomCode);
-    if (!room) return;
+      socket.emit("handUpdate", { hand: player.hand });
 
-    room.players.delete(socket.id);
-    socket.leave(roomCode);
-
-    if (room.players.size === 0) {
-      rooms.delete(roomCode);
-    } else {
-      io.to(roomCode).emit("playerLeft", room.getState());
+    } catch (error) {
+      logger.error("Errore nella richiesta mano:", error.message);
+      socket.emit("error", { message: "Errore interno nella richiesta della mano" });
     }
   });
 
-  socket.on("disconnect", () => {
-    console.log("User disconnected:", socket.id);
 
-    rooms.forEach((room, roomCode) => {
+  socket.on("leaveRoom", ({ roomCode }) => {
+    try {
+      if (!roomCode || typeof roomCode !== 'string') {
+        socket.emit("error", { message: "Codice stanza non valido" });
+        return;
+      }
+
+      const room = rooms.get(roomCode);
+      if (!room) {
+        socket.emit("error", { message: "Stanza non trovata" });
+        return;
+      }
+
+      room.players.delete(socket.id);
+      socket.leave(roomCode);
+
+      if (room.players.size === 0) {
+        rooms.delete(roomCode);
+        if (NODE_ENV === 'development') {
+          console.log(`Room ${roomCode} deleted - no players left`);
+        }
+      } else {
+        io.to(roomCode).emit("playerLeft", room.getState());
+      }
+
+    } catch (error) {
+      logger.error("Errore nell'uscita dalla stanza:", error.message);
+      socket.emit("error", { message: "Errore interno nell'uscita dalla stanza" });
+    }
+  });
+
+
+
+  socket.on("disconnect", () => {
+    // Mark socket as disconnected for cleanup tracking
+    socket.data.isConnected = false;
+
+    logger.info("User disconnected:", socket.id);
+
+    // Ottimizzato: usa forEach con early return invece di forEach completo
+    for (const [roomCode, room] of rooms.entries()) {
       if (room.players.has(socket.id)) {
+        const playerCount = room.players.size;
         room.players.delete(socket.id);
 
-        if (room.players.size === 0) {
+        if (playerCount === 1) {
+          // Era l'ultimo giocatore, elimina la stanza
           rooms.delete(roomCode);
+          logger.info(`Room ${roomCode} deleted - no players left`);
         } else {
+          // Notifica gli altri giocatori
           io.to(roomCode).emit("playerLeft", room.getState());
         }
+        break; // Esci dopo aver trovato e processato il giocatore
       }
-    });
+    }
   });
 });
 
@@ -649,9 +924,10 @@ if (isPkg) {
 // START SERVER
 // ==========================================
 
+
 http.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-  console.log(`Base path: ${BASE_PATH || '/'}`);
-  console.log(`Environment: ${NODE_ENV}`);
-  console.log(`Access the app at: http://localhost:${PORT}${BASE_PATH}`);
+  logger.info(`Server running on port ${PORT}`);
+  logger.info(`Base path: ${BASE_PATH || '/'}`);
+  logger.info(`Environment: ${NODE_ENV}`);
+  logger.info(`Access the app at: http://localhost:${PORT}${BASE_PATH}`);
 });
