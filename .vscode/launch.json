@@ -1,0 +1,68 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Debug Server (nodemon)",
+            "type": "node",
+            "request": "launch",
+            "program": "${workspaceFolder}/server/server.js",
+            "env": {
+                "NODE_ENV": "development"
+            },
+            "console": "integratedTerminal",
+            "restart": true,
+            "runtimeExecutable": "nodemon",
+            "runtimeArgs": [
+                "${workspaceFolder}/server/server.js"
+            ],
+            "cwd": "${workspaceFolder}/server",
+            "sourceMaps": true,
+            "internalConsoleOptions": "neverOpen",
+            "skipFiles": [
+                "<node_internals>/**"
+            ]
+        },
+        {
+            "name": "Debug Server (node)",
+            "type": "node",
+            "request": "launch",
+            "program": "${workspaceFolder}/server/server.js",
+            "env": {
+                "NODE_ENV": "development"
+            },
+            "console": "integratedTerminal",
+            "cwd": "${workspaceFolder}/server",
+            "sourceMaps": true,
+            "internalConsoleOptions": "neverOpen",
+            "skipFiles": [
+                "<node_internals>/**"
+            ]
+        },
+        {
+            "name": "Debug Client (React)",
+            "type": "node",
+            "request": "launch",
+            "program": "${workspaceFolder}/client/node_modules/.bin/react-scripts",
+            "args": [
+                "start"
+            ],
+            "env": {
+                "PORT": "3001",
+                "BROWSER": "none"
+            },
+            "console": "integratedTerminal",
+            "cwd": "${workspaceFolder}/client",
+            "sourceMaps": true,
+            "internalConsoleOptions": "neverOpen"
+        },
+        {
+            "name": "Debug Attach (Node)",
+            "type": "node",
+            "request": "attach",
+            "port": 9229,
+            "restart": true,
+            "localRoot": "${workspaceFolder}/server",
+            "remoteRoot": "."
+        }
+    ]
+}

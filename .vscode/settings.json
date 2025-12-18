@@ -1,0 +1,24 @@
+{
+    "editor.tabSize": 2,
+    "editor.insertSpaces": true,
+    "editor.formatOnSave": true,
+    "editor.codeActionsOnSave": {
+        "source.eslint.fixAll": true
+    },
+    "javascript.preferences.importModuleSpecifier": "relative",
+    "typescript.preferences.importModuleSpecifier": "relative",
+    "emmet.includeLanguages": {
+        "javascript": "javascriptreact",
+        "html": "html"
+    },
+    "files.associations": {
+        "*.js": "javascript",
+        "*.jsx": "javascriptreact",
+        "*.json": "jsonc"
+    },
+    "debug.node.autoAttach": "on",
+    "debug.allowBreakpointsEverywhere": true,
+    "editor.inlineSuggest.enabled": true,
+    "git.ignoreLimitWarning": true,
+    "terminal.integrated.defaultProfile.osx": "zsh"
+}
