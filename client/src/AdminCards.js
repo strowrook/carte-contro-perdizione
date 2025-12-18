@@ -1,6 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { Plus, Edit2, Trash2, Save, X, AlertCircle } from 'lucide-react';
 
+const BASE_PATH = process.env.REACT_APP_BASE_PATH || '';
+
+
+// Rileva se siamo in localhost per usare sempre localhost:3000
+const isDevelopment = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+const API_URL = isDevelopment ? 'http://localhost:3000' : (process.env.REACT_APP_API_URL || 'http://localhost:3000');
+
 const AdminCards = () => {
   const [carteNere, setCarteNere] = useState([]);
   const [carteBianche, setCarteBianche] = useState([]);
@@ -19,7 +26,7 @@ const AdminCards = () => {
 
   const loadCards = async () => {
     try {
-      const response = await fetch('http://localhost:3000/api/cards');
+      const response = await fetch(`${API_URL}${BASE_PATH}/api/cards`);
       const data = await response.json();
       setCarteNere(data.nere);
       setCarteBianche(data.bianche);
@@ -34,7 +41,7 @@ const AdminCards = () => {
     if (!newNera.text.trim()) return;
     
     try {
-      const response = await fetch('http://localhost:3000/api/cards/nere', {
+      const response = await fetch(`${API_URL}${BASE_PATH}/api/cards`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(newNera)
@@ -53,7 +60,7 @@ const AdminCards = () => {
     if (!newBianca.trim()) return;
     
     try {
-      await fetch('http://localhost:3000/api/cards/bianche', {
+      await fetch(`${API_URL}${BASE_PATH}/api/cards/bianche`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text: newBianca })
@@ -69,7 +76,7 @@ const AdminCards = () => {
 
   const updateCartaNera = async (id) => {
     try {
-      const response = await fetch(`http://localhost:3000/api/cards/nere/${id}`, {
+      const response = await fetch(`${API_URL}${BASE_PATH}/api/cards/nere/${id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(editingNera)
@@ -85,7 +92,7 @@ const AdminCards = () => {
 
   const updateCartaBianca = async (index) => {
     try {
-      await fetch(`http://localhost:3000/api/cards/bianche/${index}`, {
+      await fetch(`${API_URL}${BASE_PATH}/api/cards/bianche/${index}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text: editingBianca.text })
@@ -104,7 +111,7 @@ const AdminCards = () => {
     if (!window.confirm('Sei sicuro di voler eliminare questa carta?')) return;
     
     try {
-      await fetch(`http://localhost:3000/api/cards/nere/${id}`, {
+      await fetch(`${API_URL}${BASE_PATH}/api/cards/nere/${id}`, {
         method: 'DELETE'
       });
       
@@ -118,7 +125,7 @@ const AdminCards = () => {
     if (!window.confirm('Sei sicuro di voler eliminare questa carta?')) return;
     
     try {
-      await fetch(`http://localhost:3000/api/cards/bianche/${index}`, {
+      await fetch(`${API_URL}${BASE_PATH}/api/cards/bianche/${index}`, {
         method: 'DELETE'
       });
       

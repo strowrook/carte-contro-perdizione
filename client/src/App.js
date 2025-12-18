@@ -2,7 +2,15 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Users, Crown, LogOut, X, Maximize, Copy, Check, QrCode } from 'lucide-react';
 import io from 'socket.io-client';
 
-const socket = io('http://localhost:3000');
+const BASE_PATH = process.env.REACT_APP_BASE_PATH || '';
+
+// Rileva se siamo in localhost per usare sempre localhost:3000
+const isDevelopment = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+const API_URL = isDevelopment ? 'http://localhost:3000' : (process.env.REACT_APP_API_URL || 'http://localhost:3000');
+
+const socket = io(API_URL, {
+  path: `${BASE_PATH}ws`
+});
 
 const CarteControLaPerdizione = () => {
   const [gameState, setGameState] = useState('menu');
@@ -164,6 +172,8 @@ const CarteControLaPerdizione = () => {
 
   const createRoom = () => {
     if (!playerName.trim()) return;
+    console.log(`Player ${playerName} requests to create room`);
+    console.log(socket);
     socket.emit('createRoom', { playerName });
   };
 
@@ -224,14 +234,14 @@ const CarteControLaPerdizione = () => {
   };
 
   const copyRoomCode = () => {
-    const shareUrl = `${window.location.origin}${window.location.pathname}?room=${roomCode}`;
+    const shareUrl = `${window.location.origin}${BASE_PATH}?room=${roomCode}`;
     navigator.clipboard.writeText(shareUrl);
     setShowCopied(true);
     setTimeout(() => setShowCopied(false), 2000);
   };
 
   const generateQRCode = (code) => {
-    const shareUrl = `${window.location.origin}${window.location.pathname}?room=${code}`;
+    const shareUrl = `${window.location.origin}${BASE_PATH}?room=${code}`;
     const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(shareUrl)}`;
     setQrCodeDataUrl(qrUrl);
   };
@@ -257,7 +267,7 @@ const CarteControLaPerdizione = () => {
     setRoomCode('');
     setWhiteCards([]);
     setSelectedCards([]);
-    window.history.pushState({}, '', window.location.pathname);
+    window.history.pushState({}, '', BASE_PATH || '/');
   };
 
   const getCurrentPlayer = () => {
@@ -389,7 +399,7 @@ const CarteControLaPerdizione = () => {
                       onClick={() => {
                         setJoinMode(false);
                         setRoomCode('');
-                        window.history.pushState({}, '', window.location.pathname);
+                        window.history.pushState({}, '', BASE_PATH || '/');
                       }}
                       className="w-full px-8 py-4 bg-white/10 hover:bg-white/20 rounded-xl font-bold text-lg transition-all duration-300"
                     >

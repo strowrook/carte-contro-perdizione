@@ -74,6 +74,11 @@
       "id": 15,
       "text": "Quando sarò miliardario, erigerò una statua per commemorare ___.",
       "buchi": 1
+    },
+    {
+      "id": 16,
+      "text": "Vorrei un kebab con ___, ___ e anche ___",
+      "buchi": 3
     }
   ],
   "bianche": [
@@ -136,6 +141,9 @@
     "Cocaina",
     "La marijuana",
     "Gli zombie",
-    "I vampiri"
+    "I vampiri",
+    "Tre falafel",
+    "Le fettine panate",
+    "Pippo, distruttore di universi"
   ]
 }

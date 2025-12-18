@@ -3,15 +3,20 @@ import ReactDOM from 'react-dom/client';
 import './index.css';
 import App from './App';
 import AdminCards from './AdminCards';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import reportWebVitals from './reportWebVitals';
 
 const root = ReactDOM.createRoot(document.getElementById('root'));
 
-const path = window.location.pathname;
-
 root.render(
   <React.StrictMode>
-    {path === '/admin' ? <AdminCards /> : <App />}
+    <BrowserRouter>
+      <Routes>
+        <Route path="/admin" element={<AdminCards />} />
+        {/* Questo va alla fine !!! */}
+        <Route path="/" element={<App />} />
+      </Routes>
+    </BrowserRouter>
   </React.StrictMode>
 );
 

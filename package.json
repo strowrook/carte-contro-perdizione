@@ -2,13 +2,41 @@
   "name": "carte-contro-la-perdizione",
   "version": "1.0.0",
   "description": "Un gioco orribilmente divertente",
-  "main": "server.js",
+  "main": "server/server.js",
+  "bin": "server/server.js",
+  "pkg": {
+    "assets": [
+      "client/build/**/*"
+    ],
+    "scripts": [],
+    "targets": [
+      "latest-linux-x64",
+      "latest-linux-arm64",
+      "latest-macos-x64",
+      "latest-macos-arm64",
+      "latest-win-x64",
+      "latest-win-arm64"
+    ],
+    "outputPath": "dist/"
+  },
   "scripts": {
-    "server": "cd server && node server.js",
-    "dev-server": "cd server && nodemon server.js",
+    "start": "cd server && NODE_ENV=production node server.js",
+    "dev": "cd server && NODE_ENV=development nodemon server.js",
     "client": "cd client && npm start",
-    "build": "cd client && npm run build",
-    "install-server": "cd server && npm install",
-    "install-client": "cd client && npm install"
+
+    "build:client": "cd client && npm run build",
+    "build:executable:all": "pkg . && cp server/cards.json output/",
+    "install:all": "cd server && npm install && cd ../client && npm install",
+    "install:server": "cd server && npm install",
+    "install:client": "cd client && npm install",
+    
+    "setup": "node scripts/setup.js",
+    "build": "node scripts/build.js",
+    "package": "node scripts/package.js",
+    "build:all": "npm run setup && npm run build",
+    "deploy": "npm run package"
+  },
+  "dependencies": {
+    "dotenv": "^17.2.3"
   }
 }
