@@ -14,27 +14,19 @@ envContent.split('\n').forEach(line => {
   }
 });
 
-const NODE_ENV = envVars.NODE_ENV || 'development';
+// Leggi i valori dal .env principale
+const BASE_PATH_CONFIG = envVars.BASE_PATH || '';
+const PRODUCTION_URL_CONFIG = envVars.PRODUCTION_URL || '';
+const PORT_CONFIG = envVars.PORT || '3000';
 
-// In development, ignora COMPLETAMENTE i valori del .env
-// Usa sempre i valori hardcoded per lo sviluppo locale
-let BASE_PATH_DEV, API_URL_DEV, BASE_PATH_PROD, API_URL_PROD;
+// Per il client, sempre leggere dal .env della root
+// BASE_PATH viene usato sia per dev che per prod
+const BASE_PATH_DEV = BASE_PATH_CONFIG;
+const BASE_PATH_PROD = BASE_PATH_CONFIG;
 
-if (NODE_ENV === 'development') {
-  // Development: valori hardcoded, ignora il .env
-  BASE_PATH_DEV = '';
-  API_URL_DEV = 'http://localhost:3000';
-  BASE_PATH_PROD = '/';
-  API_URL_PROD = 'http://localhost:3000';
-} else {
-  // Production: leggi dal .env
-  const BASE_PATH_CONFIG = envVars.BASE_PATH || '';
-  const PORT = envVars.PORT || '3000';
-  BASE_PATH_DEV = BASE_PATH_CONFIG;
-  API_URL_DEV = `http://localhost:${PORT}`;
-  BASE_PATH_PROD = BASE_PATH_CONFIG;
-  API_URL_PROD = envVars.PRODUCTION_URL || 'https://tuodominio.com';
-}
+// API_URL dipende dall'ambiente
+const API_URL_DEV = 'http://localhost:' + PORT_CONFIG; // Sempre localhost per sviluppo
+const API_URL_PROD = PRODUCTION_URL_CONFIG || 'https://tuodominio.com'; // URL di produzione
 
 // Genera .env per il client (sviluppo)
 const clientEnvDev = `REACT_APP_BASE_PATH=${BASE_PATH_DEV}
@@ -54,12 +46,7 @@ fs.writeFileSync(clientEnvPath, clientEnvDev);
 fs.writeFileSync(clientEnvProdPath, clientEnvProd);
 
 console.log('✅ File .env del client generati con successo!');
-console.log(`   Environment: ${NODE_ENV}`);
-if (NODE_ENV === 'development') {
-  console.log('   ⚠️  MODALITÀ DEVELOPMENT: Tutti i valori del .env vengono ignorati');
-  console.log('   ✓ BASE_PATH: / (hardcoded)');
-  console.log('   ✓ API URL: http://localhost:3000 (hardcoded)');
-} else {
-  console.log(`   BASE_PATH: ${BASE_PATH_PROD}`);
-  console.log(`   API URL: ${API_URL_PROD}`);
-}
+console.log(`   BASE_PATH: ${BASE_PATH_PROD}`);
+console.log(`   API URL (dev): ${API_URL_DEV}`);
+console.log(`   API URL (prod): ${API_URL_PROD}`);
+

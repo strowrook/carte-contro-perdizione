@@ -2,16 +2,18 @@ import React, { useState, useEffect } from 'react';
 import { Plus, Edit2, Trash2, Save, X, AlertCircle } from 'lucide-react';
 
 
-const BASE_PATH = process.env.REACT_APP_BASE_PATH || '';
-
 
 // Rileva se siamo in localhost per usare sempre localhost:3000
 const isDevelopment = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-const API_URL = isDevelopment ? 'http://localhost:3000' : (process.env.REACT_APP_API_URL || 'http://localhost:3000');
+
+// In produzione usa l'URL corrente, in sviluppo usa localhost
+const API_URL = isDevelopment 
+  ? 'http://localhost:3000' 
+  : window.location.origin;
 
 // Funzione per normalizzare gli URL e prevenire doppi slash
 const normalizeUrl = (baseUrl, path) => {
-  return `${baseUrl.replace(/\/$/, '')}${path.replace(/^\//, '')}`;
+  return `${baseUrl}${path}`;
 };
 
 const AdminCards = () => {
@@ -33,7 +35,8 @@ const AdminCards = () => {
 
   const loadCards = async () => {
     try {
-      const response = await fetch(normalizeUrl(API_URL, `${BASE_PATH}/api/cards`));
+
+      const response = await fetch(normalizeUrl(API_URL, `/api/cards`));
       const data = await response.json();
       setCarteNere(data.nere);
       setCarteBianche(data.bianche);
@@ -71,7 +74,8 @@ const AdminCards = () => {
 
 
     try {
-      const response = await fetch(normalizeUrl(API_URL, `${BASE_PATH}/api/cards/nere`), {
+
+      const response = await fetch(normalizeUrl(API_URL, `/api/cards/nere`), {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -112,7 +116,8 @@ const AdminCards = () => {
     
 
     try {
-      const response = await fetch(normalizeUrl(API_URL, `${BASE_PATH}/api/cards/bianche`), {
+
+      const response = await fetch(normalizeUrl(API_URL, `/api/cards/bianche`), {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -137,7 +142,8 @@ const AdminCards = () => {
 
   const updateCartaNera = async (id) => {
     try {
-      const response = await fetch(normalizeUrl(API_URL, `${BASE_PATH}/api/cards/nere/${id}`), {
+
+      const response = await fetch(normalizeUrl(API_URL, `/api/cards/nere/${id}`), {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(editingNera)
@@ -152,9 +158,10 @@ const AdminCards = () => {
   };
 
 
+
   const updateCartaBianca = async (index) => {
     try {
-      await fetch(normalizeUrl(API_URL, `${BASE_PATH}/api/cards/bianche/${index}`), {
+      await fetch(normalizeUrl(API_URL, `/api/cards/bianche/${index}`), {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text: editingBianca.text })
@@ -170,11 +177,12 @@ const AdminCards = () => {
   };
 
 
+
   const deleteCartaNera = async (id) => {
     if (!window.confirm('Sei sicuro di voler eliminare questa carta?')) return;
     
     try {
-      await fetch(normalizeUrl(API_URL, `${BASE_PATH}/api/cards/nere/${id}`), {
+      await fetch(normalizeUrl(API_URL, `/api/cards/nere/${id}`), {
         method: 'DELETE'
       });
       
@@ -185,11 +193,12 @@ const AdminCards = () => {
   };
 
 
+
   const deleteCartaBianca = async (index) => {
     if (!window.confirm('Sei sicuro di voler eliminare questa carta?')) return;
     
     try {
-      await fetch(normalizeUrl(API_URL, `${BASE_PATH}/api/cards/bianche/${index}`), {
+      await fetch(normalizeUrl(API_URL, `/api/cards/bianche/${index}`), {
         method: 'DELETE'
       });
       

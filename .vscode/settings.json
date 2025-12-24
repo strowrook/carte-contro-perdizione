@@ -3,7 +3,7 @@
     "editor.insertSpaces": true,
     "editor.formatOnSave": true,
     "editor.codeActionsOnSave": {
-        "source.eslint.fixAll": true
+        "source.eslint.fixAll": "explicit"
     },
     "javascript.preferences.importModuleSpecifier": "relative",
     "typescript.preferences.importModuleSpecifier": "relative",

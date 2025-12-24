@@ -3,14 +3,21 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Users, Crown, LogOut, X, Maximize, Copy, Check, QrCode } from 'lucide-react';
 import io from 'socket.io-client';
 
-const BASE_PATH = process.env.REACT_APP_BASE_PATH || '';
+
 
 // Rileva se siamo in localhost per usare sempre localhost:3000
 const isDevelopment = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-const API_URL = isDevelopment ? 'http://localhost:3000' : (process.env.REACT_APP_API_URL || 'http://localhost:3000');
+
+// In produzione usa l'URL corrente, in sviluppo usa localhost
+const API_URL = isDevelopment 
+  ? 'http://localhost:3000' 
+  : window.location.origin;
+
+// Socket path diretto
+const socketPath = '/ws';
 
 const socket = io(API_URL, {
-  path: `${BASE_PATH}ws`
+  path: socketPath
 });
 
 const CarteControLaPerdizione = () => {
@@ -35,7 +42,24 @@ const CarteControLaPerdizione = () => {
   const [joinMode, setJoinMode] = useState(false);
   const [masterVotes, setMasterVotes] = useState({});
   const [kickVotes, setKickVotes] = useState({});
+  const [winnerMessage, setWinnerMessage] = useState('');
+  const [showWinnerMessage, setShowWinnerMessage] = useState(false);
   const qrRef = useRef(null);
+
+  // Funzione per chiudere il messaggio di vittoria
+  const closeWinnerMessage = useCallback(() => {
+    setShowWinnerMessage(false);
+  }, []);
+
+  // Auto-close del messaggio di vittoria dopo 5 secondi
+  useEffect(() => {
+    if (showWinnerMessage) {
+      const timer = setTimeout(() => {
+        setShowWinnerMessage(false);
+      }, 5000);
+      return () => clearTimeout(timer);
+    }
+  }, [showWinnerMessage]);
 
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);
@@ -129,7 +153,8 @@ const CarteControLaPerdizione = () => {
     socket.on('winnerSelected', ({ winnerId, winnerName, room }) => {
       setPlayers(room.players);
       setCurrentRoom(room);
-      alert(`🎉 ${winnerName} ha vinto questo round!`);
+      setWinnerMessage(`🎉 ${winnerName} ha vinto questo round!`);
+      setShowWinnerMessage(true);
     });
 
     socket.on('playerKicked', ({ targetId, room }) => {
@@ -199,8 +224,9 @@ const CarteControLaPerdizione = () => {
     setMasterVotes({});
     setKickVotes({});
     
-    window.history.pushState({}, '', BASE_PATH || '/');
-  }, [roomCode, BASE_PATH, setIsFullscreen]);
+
+    window.history.pushState({}, '', '/');
+  }, [roomCode, setIsFullscreen]);
 
 
   const createRoom = () => {
@@ -264,15 +290,16 @@ const CarteControLaPerdizione = () => {
     socket.emit('forceJudging', { roomCode });
   };
 
+
   const copyRoomCode = () => {
-    const shareUrl = `${window.location.origin}${BASE_PATH}?room=${roomCode}`;
+    const shareUrl = `${window.location.origin}?room=${roomCode}`;
     navigator.clipboard.writeText(shareUrl);
     setShowCopied(true);
     setTimeout(() => setShowCopied(false), 2000);
   };
 
   const generateQRCode = (code) => {
-    const shareUrl = `${window.location.origin}${BASE_PATH}?room=${code}`;
+    const shareUrl = `${window.location.origin}?room=${code}`;
     const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(shareUrl)}`;
     setQrCodeDataUrl(qrUrl);
   };
@@ -314,6 +341,32 @@ const CarteControLaPerdizione = () => {
 
   return (
     <div className="min-h-screen bg-black text-white p-4 relative overflow-hidden">
+      {/* Messaggio di vittoria */}
+      {showWinnerMessage && (
+        <div 
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 backdrop-blur-sm animate-fade-in"
+          onClick={closeWinnerMessage}
+        >
+          <div 
+            className="bg-gradient-to-r from-yellow-400 via-orange-500 to-red-500 text-white rounded-3xl p-8 shadow-2xl max-w-md mx-4 transform hover:scale-105 transition-all duration-300 cursor-pointer border-4 border-white/30"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="text-center">
+              <Crown className="w-16 h-16 mx-auto mb-4 text-yellow-100 animate-bounce" />
+              <h2 className="text-3xl font-black mb-2" style={{fontFamily: 'Impact, "Arial Black", sans-serif'}}>
+                VITTORIA!
+              </h2>
+              <p className="text-xl font-bold leading-tight">
+                {winnerMessage}
+              </p>
+              <p className="text-sm mt-4 text-white/80">
+                Clicca per continuare
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
       <button
         onClick={toggleFullscreen}
         className="fixed top-4 right-4 z-50 p-3 bg-white/10 hover:bg-white/20 rounded-lg backdrop-blur-sm transition-all duration-300 hover:scale-110"
@@ -415,11 +468,12 @@ const CarteControLaPerdizione = () => {
                     >
                       Entra nella Stanza
                     </button>
+
                     <button
                       onClick={() => {
                         setJoinMode(false);
                         setRoomCode('');
-                        window.history.pushState({}, '', BASE_PATH || '/');
+                        window.history.pushState({}, '', '/');
                       }}
                       className="w-full px-8 py-4 bg-white/10 hover:bg-white/20 rounded-xl font-bold text-lg transition-all duration-300"
                     >

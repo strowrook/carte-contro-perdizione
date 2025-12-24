@@ -7,50 +7,134 @@ const path = require('path');
 const fs = require('fs');
 
 
+
 const NODE_ENV = process.env.NODE_ENV || 'development';
 
-// In development, ignora COMPLETAMENTE i valori del .env
-// Usa sempre i valori di default per lo sviluppo locale
-let PORT, BASE_PATH;
-if (NODE_ENV === 'development') {
-  PORT = 3000;
-  BASE_PATH = '';
-} else {
-  PORT = process.env.PORT || 3000;
-  BASE_PATH = process.env.BASE_PATH || '';
-}
+
+// Porta del server (usa sempre la variabile d'ambiente)
+const PORT = process.env.PORT || 3000;
+
 
 // Sistema di logging condizionale
 const logger = {
   log: (...args) => {
-    if (NODE_ENV === 'development') {
-      console.log(...args);
-    }
+    console.log(...args);
   },
   error: (...args) => {
     console.error(...args);
   },
   warn: (...args) => {
-    if (NODE_ENV === 'development') {
-      console.warn(...args);
-    }
+    console.warn(...args);
   },
   info: (...args) => {
-    if (NODE_ENV === 'development') {
-      console.info(...args);
-    }
+    console.info(...args);
   }
 };
+
 
 const io = require('socket.io')(http, {
   cors: {
     origin: "*",
     methods: ["GET", "POST"]
   },
-  path: `${BASE_PATH}/ws`
+  path: '/ws'
 });
 
+
 app.use(express.json());
+
+// ==========================================
+// API ROUTES - GESTIONE CARTE
+// ==========================================
+
+
+// API Routes per gestione carte
+app.get('/api/cards', (req, res) => {
+  res.json({
+    nere: CARTE_NERE,
+    bianche: CARTE_BIANCHE
+  });
+});
+
+app.post('/api/cards/nere', (req, res) => {
+  const { text, buchi } = req.body;
+  if (!text || !buchi) {
+    return res.status(400).json({ error: 'Text e buchi sono richiesti' });
+  }
+  
+  const newCard = {
+    id: CARTE_NERE.length > 0 ? Math.max(...CARTE_NERE.map(c => c.id)) + 1 : 1,
+    text,
+    buchi: parseInt(buchi)
+  };
+  
+  CARTE_NERE.push(newCard);
+  saveCards();
+  res.json(newCard);
+});
+
+app.post('/api/cards/bianche', (req, res) => {
+  const { text } = req.body;
+  if (!text) {
+    return res.status(400).json({ error: 'Text è richiesto' });
+  }
+  
+  CARTE_BIANCHE.push(text);
+  saveCards();
+  res.json({ text });
+});
+
+app.put('/api/cards/nere/:id', (req, res) => {
+  const id = parseInt(req.params.id);
+  const { text, buchi } = req.body;
+  
+  const index = CARTE_NERE.findIndex(c => c.id === id);
+  if (index === -1) {
+    return res.status(404).json({ error: 'Carta non trovata' });
+  }
+  
+  CARTE_NERE[index] = { id, text, buchi: parseInt(buchi) };
+  saveCards();
+  res.json(CARTE_NERE[index]);
+});
+
+app.put('/api/cards/bianche/:index', (req, res) => {
+  const index = parseInt(req.params.index);
+  const { text } = req.body;
+  
+  if (index < 0 || index >= CARTE_BIANCHE.length) {
+    return res.status(404).json({ error: 'Carta non trovata' });
+  }
+  
+  CARTE_BIANCHE[index] = text;
+  saveCards();
+  res.json({ text });
+});
+
+app.delete('/api/cards/nere/:id', (req, res) => {
+  const id = parseInt(req.params.id);
+  const index = CARTE_NERE.findIndex(c => c.id === id);
+  
+  if (index === -1) {
+    return res.status(404).json({ error: 'Carta non trovata' });
+  }
+  
+  CARTE_NERE.splice(index, 1);
+  saveCards();
+  res.json({ success: true });
+});
+
+app.delete('/api/cards/bianche/:index', (req, res) => {
+  const index = parseInt(req.params.index);
+  
+  if (index < 0 || index >= CARTE_BIANCHE.length) {
+    return res.status(404).json({ error: 'Carta non trovata' });
+  }
+  
+  CARTE_BIANCHE.splice(index, 1);
+  saveCards();
+  res.json({ success: true });
+});
 
 /// Determina se siamo in sviluppo o in produzione (pkg)
 const isDev = NODE_ENV === 'development';
@@ -115,100 +199,8 @@ function saveCards() {
   }
 }
 
+
 loadCards();
-
-// ==========================================
-// API ROUTES (PRIMA DELLE ROUTE STATICHE!)
-// ==========================================
-
-// API Routes per gestione carte
-app.get(`${BASE_PATH}/api/cards`, (req, res) => {
-  res.json({
-    nere: CARTE_NERE,
-    bianche: CARTE_BIANCHE
-  });
-});
-
-app.post(`${BASE_PATH}/api/cards/nere`, (req, res) => {
-  const { text, buchi } = req.body;
-  if (!text || !buchi) {
-    return res.status(400).json({ error: 'Text e buchi sono richiesti' });
-  }
-  
-  const newCard = {
-    id: CARTE_NERE.length > 0 ? Math.max(...CARTE_NERE.map(c => c.id)) + 1 : 1,
-    text,
-    buchi: parseInt(buchi)
-  };
-  
-  CARTE_NERE.push(newCard);
-  saveCards();
-  res.json(newCard);
-});
-
-app.post(`${BASE_PATH}/api/cards/bianche`, (req, res) => {
-  const { text } = req.body;
-  if (!text) {
-    return res.status(400).json({ error: 'Text è richiesto' });
-  }
-  
-  CARTE_BIANCHE.push(text);
-  saveCards();
-  res.json({ text });
-});
-
-app.put(`${BASE_PATH}/api/cards/nere/:id`, (req, res) => {
-  const id = parseInt(req.params.id);
-  const { text, buchi } = req.body;
-  
-  const index = CARTE_NERE.findIndex(c => c.id === id);
-  if (index === -1) {
-    return res.status(404).json({ error: 'Carta non trovata' });
-  }
-  
-  CARTE_NERE[index] = { id, text, buchi: parseInt(buchi) };
-  saveCards();
-  res.json(CARTE_NERE[index]);
-});
-
-app.put(`${BASE_PATH}/api/cards/bianche/:index`, (req, res) => {
-  const index = parseInt(req.params.index);
-  const { text } = req.body;
-  
-  if (index < 0 || index >= CARTE_BIANCHE.length) {
-    return res.status(404).json({ error: 'Carta non trovata' });
-  }
-  
-  CARTE_BIANCHE[index] = text;
-  saveCards();
-  res.json({ text });
-});
-
-app.delete(`${BASE_PATH}/api/cards/nere/:id`, (req, res) => {
-  const id = parseInt(req.params.id);
-  const index = CARTE_NERE.findIndex(c => c.id === id);
-  
-  if (index === -1) {
-    return res.status(404).json({ error: 'Carta non trovata' });
-  }
-  
-  CARTE_NERE.splice(index, 1);
-  saveCards();
-  res.json({ success: true });
-});
-
-app.delete(`${BASE_PATH}/api/cards/bianche/:index`, (req, res) => {
-  const index = parseInt(req.params.index);
-  
-  if (index < 0 || index >= CARTE_BIANCHE.length) {
-    return res.status(404).json({ error: 'Carta non trovata' });
-  }
-  
-  CARTE_BIANCHE.splice(index, 1);
-  saveCards();
-  res.json({ success: true });
-});
-
 
 // ==========================================
 // SOCKET.IO
@@ -873,47 +865,111 @@ io.on("connection", (socket) => {
 });
 
 
+
 // ==========================================
-// SERVE STATIC FILES
+// SOCKET.IO - CONFIGURAZIONE PATH
 // ==========================================
+
+
+
 
 if (isPkg) {
   // In pkg, servire i file statici dall'eseguibile
   const serveStatic = require('serve-static');
   
-  if (BASE_PATH) {
-    app.use(BASE_PATH, serveStatic(clientBuildPath));
-  } else {
-    app.use(serveStatic(clientBuildPath));
-  }
+  // Serve i file statici
+  app.use(serveStatic(clientBuildPath));
   
+
   // Catchall per SPA
-  app.use((req, res) => {
-    res.sendFile(path.join(clientBuildPath, 'index.html'));
-  });
-} else {
-  // In sviluppo, usa express.static standard
-  if (BASE_PATH) {
-    app.use(BASE_PATH, express.static(clientBuildPath));
-  } else {
-    app.use(express.static(clientBuildPath));
-  }
-  
-  // Catchall per SPA (escludi socket.io)
   app.use((req, res, next) => {
-    // Non intercettare le richieste socket.io
-    if (req.url.includes('/socket.io/')) {
+    logger.info(`PKG Catchall processing: ${req.method} ${req.url}`);
+    
+    // === ESCLUSIONE API ROUTES ===
+    const isApiRoute = req.url.startsWith('/api');
+    
+    if (isApiRoute) {
+      logger.info(`PKG Skipping API request: ${req.url}`);
       return next();
     }
     
+    // === ESCLUSIONE SOCKET.IO ===
+    const isSocketRequest = req.url.startsWith('/socket.io') || req.url.startsWith('/ws');
+    
+    if (isSocketRequest) {
+      logger.info(`PKG Skipping Socket.IO request: ${req.url}`);
+      return next();
+    }
+    
+    // === GESTIONE FILE STATICI ===
+    const filePath = path.join(clientBuildPath, req.url);
+    if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
+      logger.info(`PKG Skipping existing file: ${req.url}`);
+      return next();
+    }
+    
+    // === SERVIZIO SPA ===
     const indexPath = path.join(clientBuildPath, 'index.html');
     if (fs.existsSync(indexPath)) {
+      logger.info(`PKG Serving SPA catchall for: ${req.url}`);
       res.sendFile(indexPath);
     } else {
+      logger.error(`PKG Client build not found at: ${indexPath}`);
+      res.status(404).send(`
+        <h1>PKG Client build not found</h1>
+        <p>Please ensure the client is built before packaging</p>
+        <p>Looking for: ${indexPath}</p>
+        <p>Requested: ${req.url}</p>
+        <p>Build path: ${clientBuildPath}</p>
+      `);
+    }
+  });
+
+
+} else {
+  // In sviluppo, usa express.static standard
+  app.use(express.static(clientBuildPath));
+
+  // Catchall per SPA - deve essere DOPO tutti i middleware statici
+  app.use((req, res, next) => {
+    logger.info(`Catchall processing: ${req.method} ${req.url}`);
+    
+    // === ESCLUSIONE API ROUTES ===
+    const isApiRoute = req.url.startsWith('/api');
+    
+    if (isApiRoute) {
+      logger.info(`Skipping API request: ${req.url}`);
+      return next();
+    }
+    
+    // === ESCLUSIONE SOCKET.IO ===
+    const isSocketRequest = req.url.startsWith('/socket.io') || req.url.startsWith('/ws');
+    
+    if (isSocketRequest) {
+      logger.info(`Skipping Socket.IO request: ${req.url}`);
+      return next();
+    }
+    
+    // === GESTIONE FILE STATICI ===
+    const filePath = path.join(clientBuildPath, req.url);
+    if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
+      logger.info(`Skipping existing file: ${req.url}`);
+      return next();
+    }
+    
+    // === SERVIZIO SPA ===
+    const indexPath = path.join(clientBuildPath, 'index.html');
+    if (fs.existsSync(indexPath)) {
+      logger.info(`Serving SPA catchall for: ${req.url}`);
+      res.sendFile(indexPath);
+    } else {
+      logger.error(`Client build not found at: ${indexPath}`);
       res.status(404).send(`
         <h1>Client build not found</h1>
         <p>Please run: <code>npm run build</code> in the client directory</p>
         <p>Looking for: ${indexPath}</p>
+        <p>Requested: ${req.url}</p>
+        <p>Build path: ${clientBuildPath}</p>
       `);
     }
   });
@@ -925,9 +981,9 @@ if (isPkg) {
 // ==========================================
 
 
+
 http.listen(PORT, () => {
   logger.info(`Server running on port ${PORT}`);
-  logger.info(`Base path: ${BASE_PATH || '/'}`);
   logger.info(`Environment: ${NODE_ENV}`);
-  logger.info(`Access the app at: http://localhost:${PORT}${BASE_PATH}`);
+  logger.info(`Access the app at: http://localhost:${PORT}`);
 });
