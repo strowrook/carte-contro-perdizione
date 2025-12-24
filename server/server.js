@@ -213,6 +213,7 @@ class Room {
   constructor(code, hostId, hostName) {
     this.code = code;
     this.players = new Map();
+    this.disconnectedPlayers = new Map(); // Track temporarily disconnected players
     this.masterId = null;
     this.currentBlackCard = null;
     this.submissions = new Map();
@@ -222,6 +223,8 @@ class Room {
     this.usedBlackCards = [];
     this.usedWhiteCards = [];
     this.hostId = hostId;
+    this.disconnectTimeout = null;
+    this.RECONNECT_TIMEOUT = 30000; // 30 seconds
 
     this.addPlayer(hostId, hostName, true);
   }
@@ -237,6 +240,84 @@ class Room {
       kicked: false,
     });
     this.dealCards(id);
+  }
+
+  // Handle temporary disconnection with timeout
+  handleDisconnection(playerId) {
+    const player = this.players.get(playerId);
+    if (!player) return;
+
+    // Move player to disconnected list temporarily
+    this.disconnectedPlayers.set(playerId, {
+      ...player,
+      disconnectedAt: Date.now()
+    });
+
+    // Clear any existing timeout for this player
+    if (this.disconnectTimeout && this.disconnectTimeout[playerId]) {
+      clearTimeout(this.disconnectTimeout[playerId]);
+    }
+
+    // Set timeout for permanent removal
+    if (!this.disconnectTimeout) {
+      this.disconnectTimeout = {};
+    }
+
+    this.disconnectTimeout[playerId] = setTimeout(() => {
+      this.permanentlyRemovePlayer(playerId);
+    }, this.RECONNECT_TIMEOUT);
+  }
+
+  // Attempt to reconnect a player
+  reconnectPlayer(playerId, playerName) {
+    const disconnectedPlayer = this.disconnectedPlayers.get(playerId);
+    
+    // Check if player was disconnected and can reconnect
+    if (!disconnectedPlayer) {
+      return { success: false, message: 'Player not found or already permanently removed' };
+    }
+
+    // Clear the timeout
+    if (this.disconnectTimeout && this.disconnectTimeout[playerId]) {
+      clearTimeout(this.disconnectTimeout[playerId]);
+      delete this.disconnectTimeout[playerId];
+    }
+
+    // Move player back to active players
+    this.players.set(playerId, {
+      ...disconnectedPlayer,
+      disconnectedAt: undefined // Remove disconnection timestamp
+    });
+
+    // Remove from disconnected players
+    this.disconnectedPlayers.delete(playerId);
+
+    return { 
+      success: true, 
+      player: this.players.get(playerId),
+      hand: this.players.get(playerId).hand
+    };
+  }
+
+  // Permanently remove a player (called after timeout)
+  permanentlyRemovePlayer(playerId) {
+    this.players.delete(playerId);
+    this.disconnectedPlayers.delete(playerId);
+    
+    if (this.disconnectTimeout && this.disconnectTimeout[playerId]) {
+      clearTimeout(this.disconnectTimeout[playerId]);
+      delete this.disconnectTimeout[playerId];
+    }
+  }
+
+  // Clean up all timeouts when room is destroyed
+  cleanupTimeouts() {
+    if (this.disconnectTimeout) {
+      Object.values(this.disconnectTimeout).forEach(timeout => {
+        clearTimeout(timeout);
+      });
+      this.disconnectTimeout = {};
+    }
   }
 
   dealCards(playerId) {
@@ -415,6 +496,15 @@ class Room {
         isMaster: p.isMaster,
         isHost: p.isHost,
         kicked: p.kicked,
+      })),
+      disconnectedPlayers: Array.from(this.disconnectedPlayers.values()).map((p) => ({
+        id: p.id,
+        name: p.name,
+        score: p.score,
+        isMaster: p.isMaster,
+        isHost: p.isHost,
+        kicked: p.kicked,
+        disconnectedAt: p.disconnectedAt,
       })),
       masterId: this.masterId,
       blackCard: this.currentBlackCard,
@@ -821,11 +911,11 @@ io.on("connection", (socket) => {
       room.players.delete(socket.id);
       socket.leave(roomCode);
 
-      if (room.players.size === 0) {
+      // Check if room is empty (no active or disconnected players)
+      if (room.players.size === 0 && room.disconnectedPlayers.size === 0) {
+        room.cleanupTimeouts();
         rooms.delete(roomCode);
-        if (NODE_ENV === 'development') {
-          console.log(`Room ${roomCode} deleted - no players left`);
-        }
+        logger.info(`Room ${roomCode} deleted - no players left`);
       } else {
         io.to(roomCode).emit("playerLeft", room.getState());
       }
@@ -844,22 +934,70 @@ io.on("connection", (socket) => {
 
     logger.info("User disconnected:", socket.id);
 
-    // Ottimizzato: usa forEach con early return invece di forEach completo
+    // Use temporary disconnection instead of immediate removal
     for (const [roomCode, room] of rooms.entries()) {
       if (room.players.has(socket.id)) {
-        const playerCount = room.players.size;
-        room.players.delete(socket.id);
-
-        if (playerCount === 1) {
-          // Era l'ultimo giocatore, elimina la stanza
-          rooms.delete(roomCode);
-          logger.info(`Room ${roomCode} deleted - no players left`);
-        } else {
-          // Notifica gli altri giocatori
-          io.to(roomCode).emit("playerLeft", room.getState());
-        }
+        room.handleDisconnection(socket.id);
+        
+        // Notify other players that a player disconnected
+        io.to(roomCode).emit("playerDisconnected", {
+          playerId: socket.id,
+          room: room.getState()
+        });
+        
         break; // Esci dopo aver trovato e processato il giocatore
       }
+    }
+  });
+
+  socket.on("reconnectToRoom", ({ playerName, roomCode, previousPlayerId }) => {
+    try {
+      // Validate input
+      if (!roomCode || typeof roomCode !== 'string' || roomCode.trim().length === 0) {
+        socket.emit("reconnectionFailed", { message: "Codice stanza non valido" });
+        return;
+      }
+      
+      if (!playerName || typeof playerName !== 'string' || playerName.trim().length === 0) {
+        socket.emit("reconnectionFailed", { message: "Nome giocatore non valido" });
+        return;
+      }
+
+      const room = rooms.get(roomCode.toUpperCase().trim());
+      if (!room) {
+        socket.emit("reconnectionFailed", { message: "Stanza non trovata. Potrebbe essere stata eliminata." });
+        return;
+      }
+
+      // Attempt to reconnect the player
+      const reconnectionResult = room.reconnectPlayer(previousPlayerId || socket.id, playerName.trim());
+      
+      if (!reconnectionResult.success) {
+        socket.emit("reconnectionFailed", { message: reconnectionResult.message });
+        return;
+      }
+
+      // Re-join the socket room
+      socket.join(roomCode.toUpperCase().trim());
+
+      // Notify all players that the player reconnected
+      io.to(roomCode.toUpperCase().trim()).emit("playerReconnected", {
+        playerId: previousPlayerId || socket.id,
+        room: room.getState()
+      });
+
+      // Send reconnection success to the reconnecting player
+      socket.emit("reconnected", {
+        playerId: previousPlayerId || socket.id,
+        room: room.getState(),
+        hand: reconnectionResult.hand
+      });
+
+      logger.info(`Player ${playerName} reconnected to room ${roomCode}`);
+
+    } catch (error) {
+      logger.error("Errore nella riconnessione:", error.message);
+      socket.emit("reconnectionFailed", { message: "Errore interno durante la riconnessione" });
     }
   });
 });
@@ -894,7 +1032,7 @@ if (isPkg) {
     }
     
     // === ESCLUSIONE SOCKET.IO ===
-    const isSocketRequest = req.url.startsWith('/socket.io') || req.url.startsWith('/ws');
+    const isSocketRequest = req.url.startsWith('/ws');
     
     if (isSocketRequest) {
       logger.info(`PKG Skipping Socket.IO request: ${req.url}`);
@@ -943,7 +1081,7 @@ if (isPkg) {
     }
     
     // === ESCLUSIONE SOCKET.IO ===
-    const isSocketRequest = req.url.startsWith('/socket.io') || req.url.startsWith('/ws');
+    const isSocketRequest = req.url.startsWith('/ws');
     
     if (isSocketRequest) {
       logger.info(`Skipping Socket.IO request: ${req.url}`);

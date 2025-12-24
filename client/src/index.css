@@ -37,10 +37,33 @@ code {
 	}
 }
 
+@keyframes spin-slow {
+	from {
+		transform: rotate(0deg);
+	}
+	to {
+		transform: rotate(360deg);
+	}
+}
+
 .animate-pulse {
 	animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
 .animate-fade-in {
 	animation: fade-in 0.3s ease-out;
+}
+
+.animate-spin-slow {
+	animation: spin-slow 3s linear infinite;
+}
+
+/* Hide scrollbar for horizontal scrolling while keeping functionality */
+.scrollbar-hide {
+	-ms-overflow-style: none; /* IE and Edge */
+	scrollbar-width: none; /* Firefox */
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+	display: none; /* Chrome, Safari and Opera */
 }

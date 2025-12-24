@@ -1,7 +1,79 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Users, Crown, LogOut, X, Maximize, Copy, Check, QrCode } from 'lucide-react';
+import { Users, Crown, LogOut, X, Maximize, Copy, Check, QrCode, RotateCcw } from 'lucide-react';
 import io from 'socket.io-client';
+
+// Cookie utility functions
+const COOKIE_NAME = 'carte_contro_perdizione_session';
+const COOKIE_MAX_AGE = 24 * 60 * 60; // 24 hours in seconds
+
+// Set cookie with options
+const setCookie = (name, value, maxAge = COOKIE_MAX_AGE) => {
+  const expires = new Date();
+  expires.setTime(expires.getTime() + (maxAge * 1000));
+  
+  const cookieString = `${name}=${encodeURIComponent(value)};expires=${expires.toUTCString()};path=/;SameSite=Lax`;
+  document.cookie = cookieString;
+};
+
+// Get cookie value
+const getCookie = (name) => {
+  const nameEQ = name + "=";
+  const cookies = document.cookie.split(';');
+  for(let i = 0; i < cookies.length; i++) {
+    let cookie = cookies[i];
+    while (cookie.charAt(0) === ' ') cookie = cookie.substring(1, cookie.length);
+    if (cookie.indexOf(nameEQ) === 0) {
+      return decodeURIComponent(cookie.substring(nameEQ.length, cookie.length));
+    }
+  }
+  return null;
+};
+
+// Delete cookie
+const deleteCookie = (name) => {
+  document.cookie = `${name}=;expires=Thu, 01 Jan 1970 00:00:01 GMT;path=/;`;
+};
+
+// Save session state to cookie
+const saveSessionState = (gameState, playerName, roomCode, currentPlayerId, currentRoom) => {
+  try {
+    const sessionData = {
+      gameState,
+      playerName,
+      roomCode,
+      currentPlayerId,
+      currentRoom: currentRoom ? {
+        code: currentRoom.code,
+        gameState: currentRoom.gameState,
+        blackCard: currentRoom.blackCard,
+        submissionsCount: currentRoom.submissionsCount
+      } : null,
+      timestamp: Date.now()
+    };
+    setCookie(COOKIE_NAME, JSON.stringify(sessionData));
+  } catch (error) {
+    console.error('Error saving session state:', error);
+  }
+};
+
+// Clear session state from cookie
+const clearSessionState = () => {
+  deleteCookie(COOKIE_NAME);
+};
+
+// Get saved session state
+const getSavedSessionState = () => {
+  try {
+    const saved = getCookie(COOKIE_NAME);
+    if (saved) {
+      return JSON.parse(saved);
+    }
+  } catch (error) {
+    console.error('Error parsing saved session:', error);
+  }
+  return null;
+};
 
 
 
@@ -31,9 +103,11 @@ const CarteControLaPerdizione = () => {
   const [selectedCards, setSelectedCards] = useState([]);
   const [stagedCard, setStagedCard] = useState(null);
   const [submissions, setSubmissions] = useState([]);
+  const [hoveredCard, setHoveredCard] = useState(null);
+  const [filledBlanks, setFilledBlanks] = useState([]);
 
 
-  const [_, setIsFullscreen] = useState(false);
+  const [/* isFullscreen */, setIsFullscreen] = useState(false);
   const [showQR, setShowQR] = useState(false);
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState('');
   const [showPlayers, setShowPlayers] = useState(false);
@@ -44,6 +118,9 @@ const CarteControLaPerdizione = () => {
   const [kickVotes, setKickVotes] = useState({});
   const [winnerMessage, setWinnerMessage] = useState('');
   const [showWinnerMessage, setShowWinnerMessage] = useState(false);
+  const [isLandscape, setIsLandscape] = useState(true);
+  const [isAttemptingReconnect, setIsAttemptingReconnect] = useState(false);
+  const [reconnectAttempted, setReconnectAttempted] = useState(false);
   const qrRef = useRef(null);
 
   // Funzione per chiudere il messaggio di vittoria
@@ -60,6 +137,53 @@ const CarteControLaPerdizione = () => {
       return () => clearTimeout(timer);
     }
   }, [showWinnerMessage]);
+
+  // Auto-reconnect on component mount
+  useEffect(() => {
+    if (reconnectAttempted) return;
+    
+    const savedSession = getSavedSessionState();
+    if (savedSession && savedSession.gameState !== 'menu' && savedSession.roomCode && savedSession.playerName) {
+      setIsAttemptingReconnect(true);
+      setPlayerName(savedSession.playerName);
+      setRoomCode(savedSession.roomCode);
+      
+      // Attempt to reconnect
+      setTimeout(() => {
+        socket.emit('reconnectToRoom', {
+          playerName: savedSession.playerName,
+          roomCode: savedSession.roomCode,
+          previousPlayerId: savedSession.currentPlayerId
+        });
+      }, 1000); // Small delay to ensure socket is ready
+      
+      setReconnectAttempted(true);
+    }
+  }, [reconnectAttempted]);
+
+  // Auto-save session state when it changes
+  useEffect(() => {
+    if (gameState !== 'menu' && playerName && roomCode && currentPlayerId) {
+      saveSessionState(gameState, playerName, roomCode, currentPlayerId, currentRoom);
+    }
+  }, [gameState, playerName, roomCode, currentPlayerId, currentRoom]);
+
+  // Check landscape orientation
+  useEffect(() => {
+    const checkOrientation = () => {
+      const isLandscapeMode = window.innerWidth > window.innerHeight;
+      setIsLandscape(isLandscapeMode);
+    };
+
+    checkOrientation();
+    window.addEventListener('resize', checkOrientation);
+    window.addEventListener('orientationchange', checkOrientation);
+
+    return () => {
+      window.removeEventListener('resize', checkOrientation);
+      window.removeEventListener('orientationchange', checkOrientation);
+    };
+  }, []);
 
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);
@@ -130,8 +254,9 @@ const CarteControLaPerdizione = () => {
       setSelectedCards([]);
       setStagedCard(null);
       setSubmissions([]);
+      setFilledBlanks(parseBlackCardBlanks(room.blackCard?.text || ''));
       setCurrentRoom(room);
-      
+
       socket.emit('requestHand', { roomCode: room.code });
     });
 
@@ -176,6 +301,59 @@ const CarteControLaPerdizione = () => {
       setCurrentRoom(room);
     });
 
+    socket.on('playerDisconnected', ({ playerId, room }) => {
+      // Update players list to show disconnection status
+      setPlayers(room.players);
+      setCurrentRoom(room);
+      
+      // If current player disconnected, show reconnection message
+      if (playerId === currentPlayerId) {
+        setIsAttemptingReconnect(true);
+        setGameState('menu');
+      }
+    });
+
+    socket.on('playerReconnected', ({ playerId, room }) => {
+      setPlayers(room.players);
+      setCurrentRoom(room);
+      
+      // If current player reconnected, update state
+      if (playerId === currentPlayerId) {
+        setIsAttemptingReconnect(false);
+      }
+    });
+
+    socket.on('reconnected', ({ playerId, room, hand }) => {
+      setIsAttemptingReconnect(false);
+      setCurrentPlayerId(playerId);
+      setPlayers(room.players);
+      setWhiteCards(hand || []);
+      setCurrentRoom(room);
+      
+      // Set the game state based on room state
+      if (room.gameState === 'lobby') {
+        setGameState('lobby');
+      } else if (room.gameState === 'voting') {
+        setGameState('voting');
+      } else if (room.gameState === 'playing') {
+        setGameState('playing');
+        setBlackCard(room.blackCard);
+      } else if (room.gameState === 'judging') {
+        setGameState('judging');
+      }
+      
+      // Clear reconnection attempt flag
+      setReconnectAttempted(false);
+    });
+
+    socket.on('reconnectionFailed', ({ message }) => {
+      setIsAttemptingReconnect(false);
+      setReconnectAttempted(false);
+      // Clear cookies if reconnection failed
+      clearSessionState();
+      alert(message || 'Impossibile riconnettersi alla stanza. Potrebbe essere stata eliminata.');
+    });
+
     socket.on('error', ({ message }) => {
       alert(message);
     });
@@ -194,16 +372,23 @@ const CarteControLaPerdizione = () => {
       socket.off('winnerSelected');
       socket.off('playerKicked');
       socket.off('playerLeft');
+      socket.off('playerDisconnected');
+      socket.off('playerReconnected');
+      socket.off('reconnected');
+      socket.off('reconnectionFailed');
       socket.off('error');
     };
 
 
-  }, [currentPlayerId]);
+  }, [currentPlayerId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const leaveRoom = useCallback(() => {
     if (roomCode) {
       socket.emit('leaveRoom', { roomCode });
     }
+    
+    // Clear session cookies since user is leaving voluntarily
+    clearSessionState();
     
     // Reset completo dello state
     setGameState('menu');
@@ -213,6 +398,7 @@ const CarteControLaPerdizione = () => {
     setWhiteCards([]);
     setSelectedCards([]);
     setStagedCard(null);
+    setFilledBlanks([]);
     setSubmissions([]);
     setIsFullscreen(false);
     setShowPlayers(false);
@@ -223,7 +409,10 @@ const CarteControLaPerdizione = () => {
     setQrCodeDataUrl('');
     setMasterVotes({});
     setKickVotes({});
-    
+    setHoveredCard(null);
+    setIsLandscape(true);
+    setIsAttemptingReconnect(false);
+    setReconnectAttempted(false);
 
     window.history.pushState({}, '', '/');
   }, [roomCode, setIsFullscreen]);
@@ -262,6 +451,20 @@ const CarteControLaPerdizione = () => {
     setStagedCard(card);
   };
 
+  const handleCardDoubleClick = (card) => {
+    if (selectedCards.some(c => c.id === card.id)) return;
+
+    // Find the first empty blank
+    const emptyBlankIndex = filledBlanks.findIndex(blank => !blank.filled);
+
+    if (emptyBlankIndex !== -1) {
+      const newFilledBlanks = [...filledBlanks];
+      newFilledBlanks[emptyBlankIndex] = { filled: true, card };
+      setFilledBlanks(newFilledBlanks);
+      setSelectedCards([...selectedCards, card]);
+    }
+  };
+
   const confirmCardSelection = () => {
     if (!stagedCard || !blackCard) return;
     
@@ -272,14 +475,80 @@ const CarteControLaPerdizione = () => {
   };
 
   const removeSelectedCard = (cardId) => {
+    const cardToRemove = selectedCards.find(c => c.id === cardId);
+    if (!cardToRemove) return;
+    
+    // Find and update the corresponding blank
+    const newFilledBlanks = filledBlanks.map(blank => 
+      blank.card && blank.card.id === cardId 
+        ? { filled: false, card: null }
+        : blank
+    );
+    
+    setFilledBlanks(newFilledBlanks);
     setSelectedCards(selectedCards.filter(c => c.id !== cardId));
   };
 
   const submitCards = () => {
     if (selectedCards.length !== blackCard.buchi) return;
-    
+
     const cardIds = selectedCards.map(c => c.id);
     socket.emit('submitCards', { roomCode, cardIds });
+  };
+
+  const parseBlackCardBlanks = (text) => {
+    if (!text) return [];
+    // Split by ____ to find blanks
+    const parts = text.split('____');
+    const blanks = [];
+    for (let i = 0; i < parts.length - 1; i++) {
+      blanks.push({ filled: false, card: null });
+    }
+    return blanks;
+  };
+
+
+
+  const renderBlackCardWithBlanks = () => {
+    if (!blackCard?.text) return null;
+
+    if (isMaster()) {
+      return (
+        <p className="text-2xl font-bold leading-relaxed text-left" style={{fontFamily: 'Arial Black, sans-serif'}}>
+          {blackCard.text}
+        </p>
+      );
+    }
+
+    // For non-master players, show blanks with full-width card
+    const parts = blackCard.text.split('____');
+    const elements = [];
+
+    parts.forEach((part, index) => {
+      elements.push(
+        <span key={`text-${index}`}>{part}</span>
+      );
+
+      if (index < parts.length - 1) {
+        const blank = filledBlanks[index] || { filled: false, card: null };
+        elements.push(
+          <span
+            key={`blank-${index}`}
+            className={`inline-block mx-2 px-3 py-1 border-2 border-dashed border-white rounded min-w-24 min-h-8 text-center ${
+              blank.filled ? 'bg-white text-black' : 'bg-gray-600 text-white'
+            }`}
+          >
+            {blank.filled ? blank.card.text : '____'}
+          </span>
+        );
+      }
+    });
+
+    return (
+      <p className="text-2xl font-bold leading-relaxed text-left" style={{fontFamily: 'Arial Black, sans-serif'}}>
+        {elements}
+      </p>
+    );
   };
 
   const selectWinner = (submission) => {
@@ -338,6 +607,32 @@ const CarteControLaPerdizione = () => {
   const hasVoted = (votesObj) => {
     return currentPlayerId in votesObj;
   };
+
+  // Show landscape prompt if in portrait mode during gameplay
+  if (!isLandscape && gameState === 'playing' && !isMaster()) {
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black text-white">
+        <div className="text-center p-8 max-w-md">
+          <div className="mb-8">
+            <div className="w-32 h-20 bg-white/20 rounded-lg mx-auto mb-4 flex items-center justify-center">
+              <div className="w-16 h-10 bg-white/40 rounded"></div>
+            </div>
+            <RotateCcw className="w-16 h-16 mx-auto text-white/60 animate-spin-slow" />
+          </div>
+          <h2 className="text-3xl font-bold mb-4">Ruota il Dispositivo</h2>
+          <p className="text-xl text-white/80 mb-6">
+            Gira il telefono in orizzontale per una migliore esperienza di gioco
+          </p>
+          <button
+            onClick={() => setIsLandscape(true)}
+            className="px-8 py-4 bg-white text-black rounded-xl font-bold text-lg hover:bg-gray-200 transition-colors"
+          >
+            Continua Comunque
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-black text-white p-4 relative overflow-hidden">
@@ -446,6 +741,28 @@ const CarteControLaPerdizione = () => {
                 CARTE CONTRO<br/>LA PERDIZIONE
               </h1>
               <p className="text-xl text-white/70 mb-8">Un gioco orribilmente divertente</p>
+              
+              {isAttemptingReconnect && (
+                <div className="mb-8 p-6 bg-blue-500/20 backdrop-blur-sm rounded-2xl border border-blue-400/30">
+                  <div className="flex items-center justify-center gap-3 mb-2">
+                    <div className="w-6 h-6 border-2 border-blue-400 border-t-transparent rounded-full animate-spin"></div>
+                    <span className="text-xl font-bold text-blue-300">Riconnessione in corso...</span>
+                  </div>
+                  <p className="text-blue-200/80">
+                    Tentativo di riconnessione alla stanza {roomCode}
+                  </p>
+                  <button
+                    onClick={() => {
+                      setIsAttemptingReconnect(false);
+                      setReconnectAttempted(false);
+                      clearSessionState();
+                    }}
+                    className="mt-3 px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded-lg text-sm transition-colors"
+                  >
+                    Annulla
+                  </button>
+                </div>
+              )}
               
               <div className="space-y-4 max-w-md mx-auto">
                 <input
@@ -630,12 +947,12 @@ const CarteControLaPerdizione = () => {
         )}
 
         {gameState === 'playing' && (
-          <div className="min-h-screen py-8">
+          <div className={`min-h-screen ${!isMaster() ? 'pb-64' : 'pb-8'} pt-8`}>
             <div className="mb-8 flex justify-center">
-              <div className="bg-black border-4 border-white rounded-xl p-6 w-80 h-56 shadow-2xl transform hover:scale-105 transition-transform duration-300">
-                <p className="text-2xl font-bold leading-relaxed text-left" style={{fontFamily: 'Arial Black, sans-serif'}}>
-                  {blackCard?.text}
-                </p>
+              <div className={`bg-black rounded-xl p-6 shadow-2xl transform hover:scale-105 transition-transform duration-300 ${
+                isMaster() ? 'w-80 h-56' : 'w-full max-w-6xl h-auto'
+              }`}>
+                {renderBlackCardWithBlanks()}
               </div>
             </div>
 
@@ -652,30 +969,42 @@ const CarteControLaPerdizione = () => {
 
             {selectedCards.length > 0 && !isMaster() && (
               <div className="mb-6">
-                <h3 className="text-xl font-bold mb-3 text-center">Carte Selezionate:</h3>
+                <h3 className="text-xl font-bold mb-3 text-center">
+                  Carte Selezionate ({selectedCards.length}/{blackCard?.buchi}):
+                </h3>
                 <div className="flex justify-center gap-3 flex-wrap">
-                  {selectedCards.map((card, index) => (
-                    <div
-                      key={index}
-                      className="bg-white text-black rounded-xl p-4 shadow-xl w-48 h-32 flex items-start relative"
-                    >
-                      <button
-                        onClick={() => removeSelectedCard(card.id)}
-                        className="absolute top-1 right-1 bg-red-600 text-white rounded-full p-1 hover:bg-red-700 transition-colors"
+                  {selectedCards.map((card, index) => {
+                    const blankIndex = filledBlanks.findIndex(blank => blank.card && blank.card.id === card.id);
+                    return (
+                      <div
+                        key={card.id}
+                        className="relative group"
                       >
-                        <X className="w-4 h-4" />
-                      </button>
-                      <p className="font-bold text-left text-base leading-tight pr-6" style={{fontFamily: 'Arial, sans-serif'}}>
-                        {card.text}
-                      </p>
-                    </div>
-                  ))}
+                        <div className="bg-white text-black rounded-xl p-4 shadow-xl w-48 h-32 flex items-start relative transform transition-all duration-300 hover:scale-105">
+                          <button
+                            onClick={() => removeSelectedCard(card.id)}
+                            className="absolute top-1 right-1 bg-red-600 text-white rounded-full p-1 hover:bg-red-700 transition-colors opacity-0 group-hover:opacity-100 z-10"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                          <p className="font-bold text-left text-base leading-tight pr-6" style={{fontFamily: 'Arial, sans-serif'}}>
+                            {card.text}
+                          </p>
+                        </div>
+                        {blankIndex !== -1 && (
+                          <div className="absolute -top-2 -left-2 bg-yellow-500 text-black text-xs px-2 py-1 rounded-full font-bold">
+                            {blankIndex + 1}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
-                {selectedCards.length === blackCard?.buchi && (
+                {selectedCards.length === blackCard?.buchi && filledBlanks.every(blank => blank.filled) && (
                   <div className="text-center mt-4">
                     <button
                       onClick={submitCards}
-                      className="px-8 py-3 bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 rounded-xl font-bold transition-all duration-300 hover:scale-105 shadow-xl"
+                      className="px-8 py-3 bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 rounded-xl font-bold transition-all duration-300 hover:scale-105 shadow-xl animate-pulse"
                     >
                       Conferma Selezione
                     </button>
@@ -701,29 +1030,60 @@ const CarteControLaPerdizione = () => {
             )}
 
             {!isMaster() && whiteCards.length > 0 && (
-              <div className="px-4">
-                <h3 className="text-2xl font-bold mb-4 text-center">Le tue carte:</h3>
-                <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-                  {whiteCards.map((card) => (
-                    <button
-                      key={card.id}
-                      onClick={() => handleCardClick(card)}
-                      disabled={selectedCards.some(c => c.id === card.id)}
-                      className={`w-full bg-white text-black rounded-xl p-4 shadow-xl transition-all duration-300 h-44 ${
-                        stagedCard?.id === card.id
-                          ? 'ring-4 ring-yellow-400 scale-105'
-                          : 'hover:scale-105 hover:shadow-2xl'
-                      } ${
-                        selectedCards.some(c => c.id === card.id)
-                          ? 'opacity-30 cursor-not-allowed'
-                          : 'hover:bg-gray-100 cursor-pointer'
-                      }`}
-                    >
-                      <p className="text-base font-bold text-left leading-tight" style={{fontFamily: 'Arial, sans-serif'}}>
-                        {card.text}
-                      </p>
-                    </button>
-                  ))}
+              <div className="fixed bottom-0 left-0 right-0 z-30 bg-gradient-to-t from-black/90 via-black/50 to-transparent pt-8 pb-4">
+                <div className="overflow-x-auto scrollbar-hide px-4" style={{height: '220px'}}>
+                  <div className="flex justify-center items-end gap-3" style={{width: `${whiteCards.length * 180}px`}}>
+                    {whiteCards.map((card, index) => {
+                      const arcProgress = (index - (whiteCards.length - 1) / 2) / (whiteCards.length - 1);
+                      const angle = arcProgress * 10;
+                      const curveHeight = Math.abs(arcProgress) * 20;
+                      const overlapOffset = arcProgress * 10;
+                      const isHovered = hoveredCard?.id === card.id;
+                      const isSelected = selectedCards.some(c => c.id === card.id);
+                      
+                      return (
+                        <div
+                          key={card.id}
+                          className={isSelected ? "relative flex-shrink-0 mt-20 opacity-30" : "relative flex-shrink-0 mt-20 opacity-100"
+                          }
+                          style={{
+                            transform: `${isHovered ?
+                              'translateX(0px) translateY(-5rem)' :
+                              `translateX(${overlapOffset}px) translateY(${curveHeight}px)`
+                            }`,
+                            transformOrigin: 'bottom center',
+                            transition: 'all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94)',
+                            zIndex: isHovered ? 300 : Math.floor((1 - Math.abs(arcProgress)) * 50) + 10,
+                          }}
+                          onMouseEnter={() => setHoveredCard(card)}
+                          onMouseLeave={() => setHoveredCard(null)}
+                          onTouchStart={() => setHoveredCard(card)}
+                          onTouchEnd={() => setHoveredCard(null)}
+                        >
+                          <button
+                            onClick={() => handleCardClick(card)}
+                            onDoubleClick={() => handleCardDoubleClick(card)}
+                            disabled={isSelected}
+                            className={`w-40 h-56 bg-white text-black rounded-xl flex px-4 py-8 shadow-xl transition-all duration-300 ${
+                              isHovered ? 'shadow-2xl shadow-white/50 shadow-3xl' : 'shadow-xl'
+                            } ${
+                              stagedCard?.id === card.id
+                                ? 'ring-4 ring-yellow-400'
+                                : ''
+                            } ${
+                              isSelected
+                                ? 'cursor-not-allowed'
+                                : 'cursor-pointer hover:bg-gray-50'
+                            }`}
+                          >
+                            <p className="text-sm font-bold text-left leading-tight" style={{fontFamily: 'Arial, sans-serif'}}>
+                              {card.text}
+                            </p>
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             )}
