@@ -214,6 +214,7 @@
       "id": 43,
       "text": "___ è la ricetta di un gin tonic perfetto!",
       "buchi": 1
+<<<<<<< HEAD
     },
     {
       "id": 44,
@@ -229,6 +230,8 @@
       "id": 46,
       "text": "___ che gran soddisfazione!",
       "buchi": 1
+=======
+>>>>>>> b0e6d5d (Add some cards)
     }
   ],
   "bianche": [
@@ -337,6 +340,7 @@
     "Festa",
     "Tanti auguri",
     "Problemi alle ginocchia",
+<<<<<<< HEAD
     "Capodanno",
     "Fotografo di riserva",
     "I terroni",
@@ -347,5 +351,8 @@
     "Hummus",
     "I giochi del Sapo",
     "Stare tutti insieme"
+=======
+    "Capodanno"
+>>>>>>> b0e6d5d (Add some cards)
   ]
 }
