@@ -123,6 +123,10 @@ const CarteControLaPerdizione = () => {
   const [reconnectAttempted, setReconnectAttempted] = useState(false);
   const qrRef = useRef(null);
 
+  // Detect demo mode
+  const isDemoMode = window.location.pathname === '/demo-master' || window.location.pathname === '/demo-player';
+  const isDemoMaster = window.location.pathname === '/demo-master';
+
   // Funzione per chiudere il messaggio di vittoria
   const closeWinnerMessage = useCallback(() => {
     setShowWinnerMessage(false);
@@ -141,13 +145,55 @@ const CarteControLaPerdizione = () => {
   // Auto-reconnect on component mount
   useEffect(() => {
     if (reconnectAttempted) return;
-    
+
+    if (isDemoMode) {
+      // Initialize demo state
+      const demoPlayers = [
+        { id: 'demo-player-1', name: 'Giocatore 1', score: 5, isMaster: isDemoMaster ? true : false, isHost: false, kicked: false },
+        { id: 'demo-player-2', name: 'Giocatore 2', score: 3, isMaster: false, isHost: false, kicked: false },
+        { id: 'demo-player-3', name: 'Giocatore 3', score: 7, isMaster: false, isHost: false, kicked: false }
+      ];
+
+      const demoBlackCard = {
+        id: 'demo-black-1',
+        text: 'Quando sei ubriaco, ____ diventa improvvisamente molto più interessante.',
+        buchi: 1
+      };
+
+      const demoWhiteCards = [
+        { id: 'demo-white-1', text: 'Fare sesso con un animale morto.' },
+        { id: 'demo-white-2', text: 'Il mio pene.' },
+        { id: 'demo-white-3', text: 'Un bambino che piange.' },
+        { id: 'demo-white-4', text: 'La mia vagina.' },
+        { id: 'demo-white-5', text: 'Un orgasmo vaginale.' },
+        { id: 'demo-white-6', text: 'Un orgasmo anale.' },
+        { id: 'demo-white-7', text: 'Un orgasmo clitorideo.' },
+        { id: 'demo-white-8', text: 'Un orgasmo prostatico.' }
+      ];
+
+      setGameState('playing');
+      setPlayers(demoPlayers);
+      setCurrentPlayerId(isDemoMaster ? 'demo-player-1' : 'demo-player-2');
+      setPlayerName(isDemoMaster ? 'Giocatore 1' : 'Giocatore 2');
+      setRoomCode('DEMO');
+      setBlackCard(demoBlackCard);
+      setWhiteCards(demoWhiteCards);
+      setFilledBlanks([{ filled: false, card: null }]);
+      setCurrentRoom({
+        code: 'DEMO',
+        gameState: 'playing',
+        blackCard: demoBlackCard,
+        submissionsCount: 0
+      });
+      return;
+    }
+
     const savedSession = getSavedSessionState();
     if (savedSession && savedSession.gameState !== 'menu' && savedSession.roomCode && savedSession.playerName) {
       setIsAttemptingReconnect(true);
       setPlayerName(savedSession.playerName);
       setRoomCode(savedSession.roomCode);
-      
+
       // Attempt to reconnect
       setTimeout(() => {
         socket.emit('reconnectToRoom', {
@@ -156,10 +202,10 @@ const CarteControLaPerdizione = () => {
           previousPlayerId: savedSession.currentPlayerId
         });
       }, 1000); // Small delay to ensure socket is ready
-      
+
       setReconnectAttempted(true);
     }
-  }, [reconnectAttempted]);
+  }, [reconnectAttempted, isDemoMode, isDemoMaster]);
 
   // Auto-save session state when it changes
   useEffect(() => {
@@ -1035,6 +1081,7 @@ const CarteControLaPerdizione = () => {
                   <div className="flex justify-center items-end gap-3" style={{width: `${whiteCards.length * 180}px`}}>
                     {whiteCards.map((card, index) => {
                       const arcProgress = (index - (whiteCards.length - 1) / 2) / (whiteCards.length - 1);
+                      //TODO: manage the card fan progression
                       const angle = arcProgress * 10;
                       const curveHeight = Math.abs(arcProgress) * 20;
                       const overlapOffset = arcProgress * 10;

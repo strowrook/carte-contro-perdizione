@@ -13,6 +13,12 @@ root.render(
     <BrowserRouter>
       <Routes>
         <Route path="/admin" element={<AdminCards />} />
+        {process.env.NODE_ENV === 'development' && (
+          <>
+            <Route path="/demo-master" element={<App />} />
+            <Route path="/demo-player" element={<App />} />
+          </>
+        )}
         {/* Questo va alla fine !!! */}
         <Route path="/" element={<App />} />
       </Routes>
