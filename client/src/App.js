@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Users, Crown, LogOut, X, Maximize, Copy, Check, QrCode, RotateCcw } from 'lucide-react';
+import { Users, Crown, LogOut, X, Maximize, Copy, Check, QrCode, RotateCcw, ChevronLeft, ChevronRight } from 'lucide-react';
 import io from 'socket.io-client';
 
 // Cookie utility functions
@@ -122,6 +122,11 @@ const CarteControLaPerdizione = () => {
   const [isAttemptingReconnect, setIsAttemptingReconnect] = useState(false);
   const [reconnectAttempted, setReconnectAttempted] = useState(false);
   const qrRef = useRef(null);
+  
+  // New states for slideshow and modal
+  const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
+  const [showWinnerModal, setShowWinnerModal] = useState(false);
+  const [selectedSubmission, setSelectedSubmission] = useState(null);
 
   // Detect demo mode
   const isDemoMode = window.location.pathname === '/demo-master' || window.location.pathname === '/demo-player';
@@ -472,6 +477,9 @@ const CarteControLaPerdizione = () => {
     setIsLandscape(true);
     setIsAttemptingReconnect(false);
     setReconnectAttempted(false);
+    setCurrentSlideIndex(0);
+    setShowWinnerModal(false);
+    setSelectedSubmission(null);
 
     window.history.pushState({}, '', '/');
   }, [roomCode, setIsFullscreen]);
@@ -630,13 +638,101 @@ const CarteControLaPerdizione = () => {
     );
   };
 
-  const selectWinner = (submission) => {
-    socket.emit('selectWinner', { roomCode, winnerId: submission.playerId });
-  };
+
 
   const forceJudging = () => {
     socket.emit('forceJudging', { roomCode });
   };
+
+  // Create filled black cards from submissions
+  const createFilledBlackCards = useCallback(() => {
+    if (!blackCard || !submissions || submissions.length === 0) return [];
+    
+    return submissions.map((submission, index) => {
+      let filledText = blackCard.text;
+      
+      // Replace each ___ with the corresponding card text
+      submission.cards.forEach((card, cardIndex) => {
+        filledText = filledText.replace('___', card.text);
+      });
+      
+      return {
+        id: `filled-black-${index}`,
+        playerId: submission.playerId,
+        playerName: submission.playerName || `Giocatore ${index + 1}`,
+        text: filledText,
+        originalSubmission: submission
+      };
+    });
+  }, [blackCard, submissions]);
+
+  // Shuffle the filled cards
+  const shuffleArray = (array) => {
+    const shuffled = [...array];
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    return shuffled;
+  };
+
+  // Navigate slideshow
+  const nextSlide = () => {
+    const filledCards = createFilledBlackCards();
+    if (filledCards.length > 0) {
+      setCurrentSlideIndex((prev) => (prev + 1) % filledCards.length);
+    }
+  };
+
+  const prevSlide = () => {
+    const filledCards = createFilledBlackCards();
+    if (filledCards.length > 0) {
+      setCurrentSlideIndex((prev) => (prev - 1 + filledCards.length) % filledCards.length);
+    }
+  };
+
+  // Handle card selection for winner
+  const handleCardSelection = (submission) => {
+    setSelectedSubmission(submission);
+    setShowWinnerModal(true);
+  };
+
+  const confirmWinner = () => {
+    if (selectedSubmission) {
+      socket.emit('selectWinner', { roomCode, winnerId: selectedSubmission.playerId });
+      setShowWinnerModal(false);
+      setSelectedSubmission(null);
+    }
+  };
+
+  const cancelWinnerSelection = () => {
+    setShowWinnerModal(false);
+    setSelectedSubmission(null);
+  };
+
+  // Helper functions - define early to avoid hoisting issues
+  const getCurrentPlayer = () => {
+    return players.find(p => p.id === currentPlayerId);
+  };
+
+  const isMaster = () => {
+    const player = getCurrentPlayer();
+    return player?.isMaster || false;
+  };
+
+  const isRoomHost = () => {
+    const player = getCurrentPlayer();
+    return player?.isHost || false;
+  };
+
+  // Reset slideshow when submissions change
+  useEffect(() => {
+    if (gameState === 'judging' && isMaster()) {
+      setCurrentSlideIndex(0);
+      setShowWinnerModal(false);
+      setSelectedSubmission(null);
+    }
+  }, [gameState]);
 
 
   const copyRoomCode = () => {
@@ -663,20 +759,6 @@ const CarteControLaPerdizione = () => {
     if (window.confirm('Vuoi votare per espellere questo giocatore?')) {
       socket.emit('voteKick', { roomCode, targetId: playerId });
     }
-  };
-
-  const getCurrentPlayer = () => {
-    return players.find(p => p.id === currentPlayerId);
-  };
-
-  const isMaster = () => {
-    const player = getCurrentPlayer();
-    return player?.isMaster || false;
-  };
-
-  const isRoomHost = () => {
-    const player = getCurrentPlayer();
-    return player?.isHost || false;
   };
 
   const getVoteCount = (playerId, votesObj) => {
@@ -1062,7 +1144,6 @@ const CarteControLaPerdizione = () => {
                     {whiteCards.map((card, index) => {
                       const arcProgress = (index - (whiteCards.length - 1) / 2) / (whiteCards.length - 1);
                       //TODO: manage the card fan progression
-                      const angle = arcProgress * 10;
                       const curveHeight = Math.abs(arcProgress) * 20;
                       const overlapOffset = arcProgress * 10;
                       const isHovered = hoveredCard?.id === card.id;
@@ -1122,42 +1203,130 @@ const CarteControLaPerdizione = () => {
           </div>
         )}
 
-        {gameState === 'judging' && isMaster() && (
-          <div className="min-h-screen py-8">
-            <div className="mb-8 flex justify-center">
-              <div className="bg-black border-4 border-white rounded-xl p-6 w-80 h-56 shadow-2xl">
-                <p className="text-2xl font-bold leading-relaxed text-left" style={{fontFamily: 'Arial Black, sans-serif'}}>
-                  {blackCard?.text}
-                </p>
+        {gameState === 'judging' && isMaster() && (() => {
+          const filledCards = createFilledBlackCards();
+          const shuffledCards = shuffleArray(filledCards);
+          const currentCard = shuffledCards[currentSlideIndex] || filledCards[0];
+
+          return (
+            <div className="min-h-screen py-8">
+              <div className="mb-8 flex justify-center">
+                <div className="bg-black border-4 border-white rounded-xl p-6 w-80 h-56 shadow-2xl">
+                  <p className="text-2xl font-bold leading-relaxed text-left" style={{fontFamily: 'Arial Black, sans-serif'}}>
+                    {blackCard?.text}
+                  </p>
+                </div>
               </div>
-            </div>
 
-            <h3 className="text-3xl font-bold mb-6 text-center flex items-center justify-center gap-3">
-              <Crown className="w-8 h-8 text-yellow-400" />
-              Scegli la combinazione vincente
-            </h3>
+              <h3 className="text-3xl font-bold mb-6 text-center flex items-center justify-center gap-3">
+                <Crown className="w-8 h-8 text-yellow-400" />
+                Valuta le Carte Nere Riempite
+              </h3>
 
-            <div className="grid md:grid-cols-2 gap-6 px-4">
-              {submissions.map((submission, index) => (
-                <button
-                  key={index}
-                  onClick={() => selectWinner(submission)}
-                  className="bg-white/10 hover:bg-white/20 backdrop-blur-sm rounded-2xl p-6 transition-all duration-300 hover:scale-105 border-2 border-white/20 hover:border-yellow-400"
-                >
-                  <div className="space-y-3">
-                    {submission.cards.map((card, i) => (
-                      <div key={i} className="bg-white text-black rounded-xl p-4 shadow-lg h-32 flex items-start">
-                        <p className="font-bold text-left text-base leading-tight" style={{fontFamily: 'Arial, sans-serif'}}>
-                          {card.text}
+              {filledCards.length > 0 ? (
+                <div className="flex items-center justify-center gap-8 mb-8">
+                  <button
+                    onClick={prevSlide}
+                    className="p-4 bg-white/10 hover:bg-white/20 rounded-xl transition-all duration-300 hover:scale-110"
+                    disabled={filledCards.length <= 1}
+                  >
+                    <ChevronLeft className="w-8 h-8" />
+                  </button>
+
+                  <div className="flex-1 max-w-4xl">
+                    {currentCard && (
+                      <div className="bg-black border-4 border-white rounded-xl p-8 shadow-2xl mb-4">
+                        <p className="text-3xl font-bold leading-relaxed text-center" style={{fontFamily: 'Arial Black, sans-serif'}}>
+                          {currentCard.text}
                         </p>
                       </div>
-                    ))}
+                    )}
+                    
+                    <button
+                      onClick={() => handleCardSelection(currentCard?.originalSubmission)}
+                      className="w-full px-8 py-4 bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 rounded-xl font-bold text-lg transition-all duration-300 hover:scale-105 shadow-xl"
+                    >
+                      Scegli questa Carta come Vincitrice
+                    </button>
                   </div>
-                </button>
-              ))}
+
+                  <button
+                    onClick={nextSlide}
+                    className="p-4 bg-white/10 hover:bg-white/20 rounded-xl transition-all duration-300 hover:scale-110"
+                    disabled={filledCards.length <= 1}
+                  >
+                    <ChevronRight className="w-8 h-8" />
+                  </button>
+                </div>
+              ) : (
+                <div className="text-center mb-8">
+                  <p className="text-xl text-white/70">Nessuna carta da valutare</p>
+                </div>
+              )}
+
+              <div className="text-center">
+                <p className="text-lg text-white/70 mb-2">
+                  {filledCards.length > 0 && (
+                    `Carta ${currentSlideIndex + 1} di ${filledCards.length}`
+                  )}
+                </p>
+                <div className="flex justify-center gap-2">
+                  {filledCards.map((_, index) => (
+                    <div
+                      key={index}
+                      className={`w-3 h-3 rounded-full transition-all duration-300 ${
+                        index === currentSlideIndex ? 'bg-white' : 'bg-white/30'
+                      }`}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              {/* Modale di conferma */}
+              {showWinnerModal && (
+                <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 backdrop-blur-sm">
+                  <div className="bg-gray-900 rounded-3xl p-8 max-w-md mx-4 border-2 border-white/20 shadow-2xl">
+                    <h3 className="text-2xl font-bold mb-4 text-center">Conferma Vincitore</h3>
+                    
+                    {selectedSubmission && (
+                      <div className="mb-6">
+                        <div className="bg-black border-4 border-white rounded-xl p-6 mb-4">
+                          <p className="text-lg font-bold text-center leading-relaxed" style={{fontFamily: 'Arial Black, sans-serif'}}>
+                            {(() => {
+                              let filledText = blackCard.text;
+                              selectedSubmission.cards.forEach((card) => {
+                                filledText = filledText.replace('___', card.text);
+                              });
+                              return filledText;
+                            })()}
+                          </p>
+                        </div>
+                        <p className="text-center text-white/70">
+                          Confermi <strong>{selectedSubmission.playerName}</strong> come vincitore di questo round?
+                        </p>
+                      </div>
+                    )}
+
+                    <div className="flex gap-4">
+                      <button
+                        onClick={cancelWinnerSelection}
+                        className="flex-1 px-6 py-3 bg-gray-600 hover:bg-gray-700 rounded-xl font-bold transition-colors"
+                      >
+                        No, Indietro
+                      </button>
+                      <button
+                        onClick={confirmWinner}
+                        className="flex-1 px-6 py-3 bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 rounded-xl font-bold transition-all duration-300 hover:scale-105"
+                      >
+                        Sì, Conferma
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
-          </div>
-        )}
+          );
+        })()}
 
         {gameState === 'judging' && !isMaster() && (
           <div className="min-h-screen flex items-center justify-center">

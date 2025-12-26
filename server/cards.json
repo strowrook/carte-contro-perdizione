@@ -144,6 +144,91 @@
       "id": 29,
       "text": "Certo che Rocchi è proprio ___",
       "buchi": 1
+    },
+    {
+      "id": 30,
+      "text": "Veronica è davvero ___ della festa!",
+      "buchi": 1
+    },
+    {
+      "id": 31,
+      "text": "Abbraccio di gruppo come cura di ___",
+      "buchi": 1
+    },
+    {
+      "id": 32,
+      "text": "Tra Claudia e Mirco non mettere ___",
+      "buchi": 1
+    },
+    {
+      "id": 33,
+      "text": "Saverio, in questi anni sei stato ___",
+      "buchi": 1
+    },
+    {
+      "id": 34,
+      "text": "Sono andato a ___ insieme a Sara e abbiamo ____",
+      "buchi": 2
+    },
+    {
+      "id": 35,
+      "text": "Lasagne e Roast Beef: ___",
+      "buchi": 1
+    },
+    {
+      "id": 36,
+      "text": "___. Ti prego, no",
+      "buchi": 1
+    },
+    {
+      "id": 37,
+      "text": "___ e ___ nella stessa escape room. Risultato: ___",
+      "buchi": 3
+    },
+    {
+      "id": 38,
+      "text": "Immagina avere gli occhi di ___ e i capelli di ___. Che figo!",
+      "buchi": 1
+    },
+    {
+      "id": 39,
+      "text": "___: è l’effetto che ___ fa a Walter",
+      "buchi": 2
+    },
+    {
+      "id": 40,
+      "text": "Date ___ a Chiara e lei ___",
+      "buchi": 2
+    },
+    {
+      "id": 41,
+      "text": "Non ho mai visto ___ fare ___",
+      "buchi": 2
+    },
+    {
+      "id": 42,
+      "text": "___ e ___ hanno in comune ___",
+      "buchi": 3
+    },
+    {
+      "id": 43,
+      "text": "___ è la ricetta di un gin tonic perfetto!",
+      "buchi": 1
+    },
+    {
+      "id": 44,
+      "text": "Il Sapo odia profondamente ___, è risaputo",
+      "buchi": 1
+    },
+    {
+      "id": 45,
+      "text": "Dovremmo portare ___ per la prossima serata panettoni!",
+      "buchi": 1
+    },
+    {
+      "id": 46,
+      "text": "___ che gran soddisfazione!",
+      "buchi": 1
     }
   ],
   "bianche": [
@@ -229,6 +314,37 @@
     "Il Rocchi",
     "Il Pollone",
     "Mulin della Volpe",
-    "Professore"
+    "Professore",
+    "Sexy",
+    "Guida escursionistica",
+    "Trequinti",
+    "Regina",
+    "Molestia",
+    "Che king",
+    "Piena palla",
+    "Freccette, karaoke e biliardino",
+    "Le pizze del Claudio",
+    "Non rompere i coglioni",
+    "Che accoppiata avvincente!",
+    "Preferisco un calcio nei coglioni",
+    "Ti prego, no.",
+    "Terza guerra mondiale",
+    "Uno in meno",
+    "Hanno detto che aspettano un figlio",
+    "Walter",
+    "Poledance",
+    "Regalo di compleanno",
+    "Festa",
+    "Tanti auguri",
+    "Problemi alle ginocchia",
+    "Capodanno",
+    "Fotografo di riserva",
+    "I terroni",
+    "Napoli",
+    "Una bomba",
+    "La felicità dei partecipanti",
+    "Tanta voglia di stare insieme",
+    "Hummus",
+    "I giochi del Sapo"
   ]
 }
