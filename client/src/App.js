@@ -101,7 +101,7 @@ const CarteControLaPerdizione = () => {
   const [blackCard, setBlackCard] = useState(null);
   const [whiteCards, setWhiteCards] = useState([]);
   const [selectedCards, setSelectedCards] = useState([]);
-  const [stagedCard, setStagedCard] = useState(null);
+
   const [submissions, setSubmissions] = useState([]);
   const [hoveredCard, setHoveredCard] = useState(null);
   const [filledBlanks, setFilledBlanks] = useState([]);
@@ -298,7 +298,6 @@ const CarteControLaPerdizione = () => {
       setBlackCard(room.blackCard);
       setPlayers(room.players);
       setSelectedCards([]);
-      setStagedCard(null);
       setSubmissions([]);
       setFilledBlanks(parseBlackCardBlanks(room.blackCard?.text || ''));
       setCurrentRoom(room);
@@ -443,7 +442,6 @@ const CarteControLaPerdizione = () => {
     setRoomCode('');
     setWhiteCards([]);
     setSelectedCards([]);
-    setStagedCard(null);
     setFilledBlanks([]);
     setSubmissions([]);
     setIsFullscreen(false);
@@ -494,7 +492,16 @@ const CarteControLaPerdizione = () => {
 
   const handleCardClick = (card) => {
     if (selectedCards.some(c => c.id === card.id)) return;
-    setStagedCard(card);
+    
+    // Find the first empty blank and fill it directly
+    const emptyBlankIndex = filledBlanks.findIndex(blank => !blank.filled);
+    
+    if (emptyBlankIndex !== -1) {
+      const newFilledBlanks = [...filledBlanks];
+      newFilledBlanks[emptyBlankIndex] = { filled: true, card };
+      setFilledBlanks(newFilledBlanks);
+      setSelectedCards([...selectedCards, card]);
+    }
   };
 
   const handleCardDoubleClick = (card) => {
@@ -511,14 +518,7 @@ const CarteControLaPerdizione = () => {
     }
   };
 
-  const confirmCardSelection = () => {
-    if (!stagedCard || !blackCard) return;
-    
-    if (selectedCards.length < blackCard.buchi) {
-      setSelectedCards([...selectedCards, stagedCard]);
-      setStagedCard(null);
-    }
-  };
+
 
   const removeSelectedCard = (cardId) => {
     const cardToRemove = selectedCards.find(c => c.id === cardId);
@@ -1059,21 +1059,7 @@ const CarteControLaPerdizione = () => {
               </div>
             )}
 
-            {stagedCard && !isMaster() && selectedCards.length < blackCard?.buchi && (
-              <div className="mb-6 flex flex-col items-center gap-3">
-                <div className="bg-yellow-400 text-black rounded-xl p-4 shadow-xl w-48 h-32 flex items-start ring-4 ring-yellow-300">
-                  <p className="font-bold text-left text-base leading-tight" style={{fontFamily: 'Arial, sans-serif'}}>
-                    {stagedCard.text}
-                  </p>
-                </div>
-                <button
-                  onClick={confirmCardSelection}
-                  className="px-6 py-2 bg-green-600 hover:bg-green-700 rounded-lg font-bold transition-colors"
-                >
-                  Conferma Carta
-                </button>
-              </div>
-            )}
+
 
             {!isMaster() && whiteCards.length > 0 && (
               <div className="fixed bottom-0 left-0 right-0 z-30 bg-gradient-to-t from-black/90 via-black/50 to-transparent pt-8 pb-4">
@@ -1113,10 +1099,6 @@ const CarteControLaPerdizione = () => {
                             disabled={isSelected}
                             className={`w-40 h-56 bg-white text-black rounded-xl flex px-4 py-8 shadow-xl transition-all duration-300 ${
                               isHovered ? 'shadow-2xl shadow-white/50 shadow-3xl' : 'shadow-xl'
-                            } ${
-                              stagedCard?.id === card.id
-                                ? 'ring-4 ring-yellow-400'
-                                : ''
                             } ${
                               isSelected
                                 ? 'cursor-not-allowed'
