@@ -156,7 +156,7 @@ const CarteControLaPerdizione = () => {
 
       const demoBlackCard = {
         id: 'demo-black-1',
-        text: 'Quando sei ubriaco, ____ diventa improvvisamente molto più interessante.',
+        text: 'Quando sei ubriaco, ___ diventa improvvisamente molto più interessante.',
         buchi: 1
       };
 
@@ -213,6 +213,15 @@ const CarteControLaPerdizione = () => {
       saveSessionState(gameState, playerName, roomCode, currentPlayerId, currentRoom);
     }
   }, [gameState, playerName, roomCode, currentPlayerId, currentRoom]);
+
+  // Keep filledBlanks synchronized with blackCard changes
+  useEffect(() => {
+    if (blackCard && blackCard.text) {
+      const newBlanks = parseBlackCardBlanks(blackCard.text);
+      setFilledBlanks(newBlanks);
+      setSelectedCards([]);
+    }
+  }, [blackCard?.text]);
 
   // Check landscape orientation
   useEffect(() => {
@@ -299,7 +308,11 @@ const CarteControLaPerdizione = () => {
       setPlayers(room.players);
       setSelectedCards([]);
       setSubmissions([]);
-      setFilledBlanks(parseBlackCardBlanks(room.blackCard?.text || ''));
+      
+      // Force immediate initialization of filledBlanks
+      const newBlanks = parseBlackCardBlanks(room.blackCard?.text || '');
+      console.log('🎮 roundStarted: initializing blanks', newBlanks);
+      setFilledBlanks(newBlanks);
       setCurrentRoom(room);
 
       socket.emit('requestHand', { roomCode: room.code });
@@ -383,6 +396,8 @@ const CarteControLaPerdizione = () => {
       } else if (room.gameState === 'playing') {
         setGameState('playing');
         setBlackCard(room.blackCard);
+        setFilledBlanks(parseBlackCardBlanks(room.blackCard?.text || ''));
+        setSelectedCards([]); // Clear selected cards when reconnecting
       } else if (room.gameState === 'judging') {
         setGameState('judging');
       }
@@ -525,23 +540,6 @@ const CarteControLaPerdizione = () => {
     }
   };
 
-
-
-  const removeSelectedCard = (cardId) => {
-    const cardToRemove = selectedCards.find(c => c.id === cardId);
-    if (!cardToRemove) return;
-    
-    // Find and update the corresponding blank
-    const newFilledBlanks = filledBlanks.map(blank => 
-      blank.card && blank.card.id === cardId 
-        ? { filled: false, card: null }
-        : blank
-    );
-    
-    setFilledBlanks(newFilledBlanks);
-    setSelectedCards(selectedCards.filter(c => c.id !== cardId));
-  };
-
   const submitCards = () => {
     if (selectedCards.length !== blackCard.buchi) return;
 
@@ -550,22 +548,33 @@ const CarteControLaPerdizione = () => {
   };
 
   const parseBlackCardBlanks = (text) => {
-    if (!text) return [];
-    // Split by ____ to find blanks
-    const parts = text.split('____');
+    if (!text) return [{ filled: false, card: null }];
+    
+    // Split by ___ to find blanks
+    const parts = text.split('___');
     const blanks = [];
     for (let i = 0; i < parts.length - 1; i++) {
       blanks.push({ filled: false, card: null });
     }
+    
+    // Ensure at least one blank exists
+    if (blanks.length === 0) {
+      return [{ filled: false, card: null }];
+    }
+    
     return blanks;
   };
 
-
-
   const renderBlackCardWithBlanks = () => {
-    if (!blackCard?.text) return null;
+    console.log('🎨 renderBlackCardWithBlanks called', { blackCard, filledBlanks, isMaster: isMaster() });
+    
+    if (!blackCard?.text) {
+      console.log('❌ No blackCard or text');
+      return null;
+    }
 
     if (isMaster()) {
+      console.log('👑 Master mode - showing full card');
       return (
         <p className="text-2xl font-bold leading-relaxed text-left" style={{fontFamily: 'Arial Black, sans-serif'}}>
           {blackCard.text}
@@ -574,8 +583,9 @@ const CarteControLaPerdizione = () => {
     }
 
     // For non-master players, show blanks with full-width card
-    const parts = blackCard.text.split('____');
+    const parts = blackCard.text.split('___');
     const elements = [];
+    console.log('📝 Parsed parts:', parts);
 
     parts.forEach((part, index) => {
       elements.push(
@@ -583,7 +593,9 @@ const CarteControLaPerdizione = () => {
       );
 
       if (index < parts.length - 1) {
+        // Always show a blank, even if filledBlanks is empty
         const blank = filledBlanks[index] || { filled: false, card: null };
+        console.log(`🕳️ Blank ${index}:`, blank);
         elements.push(
           <span
             key={`blank-${index}`}
@@ -597,6 +609,20 @@ const CarteControLaPerdizione = () => {
       }
     });
 
+    // If no blanks were found in the text, show at least one blank
+    if (elements.length === 1) {
+      console.log('🆘 No blanks found, adding default blank');
+      elements.push(
+        <span
+          key="default-blank"
+          className="inline-block mx-2 px-3 py-1 border-2 border-dashed border-white rounded min-w-24 min-h-8 text-center bg-gray-600 text-white"
+        >
+          ____
+        </span>
+      );
+    }
+
+    console.log('🎨 Final elements:', elements);
     return (
       <p className="text-2xl font-bold leading-relaxed text-left" style={{fontFamily: 'Arial Black, sans-serif'}}>
         {elements}

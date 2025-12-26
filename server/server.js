@@ -268,9 +268,9 @@ class Room {
     }, this.RECONNECT_TIMEOUT);
   }
 
-  // Attempt to reconnect a player
-  reconnectPlayer(playerId, playerName) {
-    const disconnectedPlayer = this.disconnectedPlayers.get(playerId);
+  // Attempt to reconnect a player with new socket ID
+  reconnectPlayer(oldPlayerId, newSocketId, playerName) {
+    const disconnectedPlayer = this.disconnectedPlayers.get(oldPlayerId);
     
     // Check if player was disconnected and can reconnect
     if (!disconnectedPlayer) {
@@ -278,35 +278,52 @@ class Room {
     }
 
     // Clear the timeout
-    if (this.disconnectTimeout && this.disconnectTimeout[playerId]) {
-      clearTimeout(this.disconnectTimeout[playerId]);
-      delete this.disconnectTimeout[playerId];
+    if (this.disconnectTimeout && this.disconnectTimeout[oldPlayerId]) {
+      clearTimeout(this.disconnectTimeout[oldPlayerId]);
+      delete this.disconnectTimeout[oldPlayerId];
     }
 
-    // Move player back to active players
-    this.players.set(playerId, {
-      ...disconnectedPlayer,
-      disconnectedAt: undefined // Remove disconnection timestamp
-    });
+    // Remove old player from disconnected list
+    this.disconnectedPlayers.delete(oldPlayerId);
 
-    // Remove from disconnected players
-    this.disconnectedPlayers.delete(playerId);
+    // Create new player object with updated ID
+    const reconnectedPlayer = {
+      ...disconnectedPlayer,
+      id: newSocketId,
+      name: playerName || disconnectedPlayer.name, // Use provided name or keep existing
+      disconnectedAt: undefined // Remove disconnection timestamp
+    };
+
+    // Add player with new socket ID
+    this.players.set(newSocketId, reconnectedPlayer);
+
+    // Clean up old socket ID if it exists in players map
+    if (this.players.has(oldPlayerId)) {
+      this.players.delete(oldPlayerId);
+    }
 
     return { 
       success: true, 
-      player: this.players.get(playerId),
-      hand: this.players.get(playerId).hand
+      player: reconnectedPlayer,
+      hand: reconnectedPlayer.hand,
+      oldPlayerId: oldPlayerId
     };
   }
 
   // Permanently remove a player (called after timeout)
   permanentlyRemovePlayer(playerId) {
+    // Remove from both active players and disconnected players
     this.players.delete(playerId);
     this.disconnectedPlayers.delete(playerId);
     
     if (this.disconnectTimeout && this.disconnectTimeout[playerId]) {
       clearTimeout(this.disconnectTimeout[playerId]);
       delete this.disconnectTimeout[playerId];
+    }
+
+    // If this was the master, reset masterId
+    if (this.masterId === playerId) {
+      this.masterId = null;
     }
   }
 
@@ -487,6 +504,15 @@ class Room {
   }
 
   getState() {
+    // Clean up disconnectedPlayers that no longer exist in the disconnectedPlayers map
+    const activeDisconnectedPlayers = new Map();
+    for (const [playerId, playerData] of this.disconnectedPlayers.entries()) {
+      // Only include players that are actually still in the disconnectedPlayers map
+      if (this.disconnectedPlayers.has(playerId)) {
+        activeDisconnectedPlayers.set(playerId, playerData);
+      }
+    }
+
     return {
       code: this.code,
       players: Array.from(this.players.values()).map((p) => ({
@@ -497,7 +523,7 @@ class Room {
         isHost: p.isHost,
         kicked: p.kicked,
       })),
-      disconnectedPlayers: Array.from(this.disconnectedPlayers.values()).map((p) => ({
+      disconnectedPlayers: Array.from(activeDisconnectedPlayers.values()).map((p) => ({
         id: p.id,
         name: p.name,
         score: p.score,
@@ -969,8 +995,12 @@ io.on("connection", (socket) => {
         return;
       }
 
-      // Attempt to reconnect the player
-      const reconnectionResult = room.reconnectPlayer(previousPlayerId || socket.id, playerName.trim());
+      // Use current socket ID as new player ID, and previousPlayerId as the old one
+      const oldPlayerId = previousPlayerId || socket.id;
+      const newSocketId = socket.id;
+
+      // Attempt to reconnect the player with new socket ID
+      const reconnectionResult = room.reconnectPlayer(oldPlayerId, newSocketId, playerName.trim());
       
       if (!reconnectionResult.success) {
         socket.emit("reconnectionFailed", { message: reconnectionResult.message });
@@ -980,20 +1010,20 @@ io.on("connection", (socket) => {
       // Re-join the socket room
       socket.join(roomCode.toUpperCase().trim());
 
-      // Notify all players that the player reconnected
+      // Notify all players that the player reconnected (use new socket ID)
       io.to(roomCode.toUpperCase().trim()).emit("playerReconnected", {
-        playerId: previousPlayerId || socket.id,
+        playerId: newSocketId,
         room: room.getState()
       });
 
-      // Send reconnection success to the reconnecting player
+      // Send reconnection success to the reconnecting player (use new socket ID)
       socket.emit("reconnected", {
-        playerId: previousPlayerId || socket.id,
+        playerId: newSocketId,
         room: room.getState(),
         hand: reconnectionResult.hand
       });
 
-      logger.info(`Player ${playerName} reconnected to room ${roomCode}`);
+      logger.info(`Player ${playerName} reconnected to room ${roomCode} with new socket ID ${newSocketId} (old: ${oldPlayerId})`);
 
     } catch (error) {
       logger.error("Errore nella riconnessione:", error.message);

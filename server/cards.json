@@ -7,7 +7,7 @@
     },
     {
       "id": 2,
-      "text": "Cosa mi porta sempre fortuna?",
+      "text": "Cosa mi porta sempre fortuna? ___",
       "buchi": 1
     },
     {
@@ -17,7 +17,7 @@
     },
     {
       "id": 4,
-      "text": "Qual è il mio superpotere segreto?",
+      "text": "Qual è il mio superpotere segreto? ___",
       "buchi": 1
     },
     {
@@ -32,7 +32,7 @@
     },
     {
       "id": 7,
-      "text": "La guerra! A cosa serve?",
+      "text": "La guerra! A cosa serve? ___",
       "buchi": 1
     },
     {
@@ -42,12 +42,12 @@
     },
     {
       "id": 9,
-      "text": "Che cosa sta rovinando il mio matrimonio?",
+      "text": "Che cosa sta rovinando il mio matrimonio? ___",
       "buchi": 1
     },
     {
       "id": 10,
-      "text": "Cosa uso per impressionare le ragazze?",
+      "text": "Cosa uso per impressionare le ragazze? ___",
       "buchi": 1
     },
     {
@@ -83,6 +83,66 @@
     {
       "id": 17,
       "text": "\"Walter! Daltonismo e ___ !\"",
+      "buchi": 1
+    },
+    {
+      "id": 18,
+      "text": "____ è una cosa da fare al ristorante brasiliano",
+      "buchi": 1
+    },
+    {
+      "id": 19,
+      "text": "I celiaci dovrebbero ___",
+      "buchi": 1
+    },
+    {
+      "id": 20,
+      "text": "Cavolo, ___ è davvero un ___ a questo gioco!",
+      "buchi": 2
+    },
+    {
+      "id": 21,
+      "text": "_____ al torneo di biliardino",
+      "buchi": 1
+    },
+    {
+      "id": 22,
+      "text": "Non te la prendere, ___ è pur sempre un ___",
+      "buchi": 2
+    },
+    {
+      "id": 23,
+      "text": "Prossima vacanza: ____, ____ e ___",
+      "buchi": 3
+    },
+    {
+      "id": 24,
+      "text": "___è il mio eroe",
+      "buchi": 1
+    },
+    {
+      "id": 25,
+      "text": "Vorrei cancellare ___ da una foto",
+      "buchi": 1
+    },
+    {
+      "id": 26,
+      "text": "Spero che ___ sparisca",
+      "buchi": 1
+    },
+    {
+      "id": 27,
+      "text": "Mi ricordo quando ci bastava ___ e ___ per fare serata!",
+      "buchi": 2
+    },
+    {
+      "id": 28,
+      "text": "Il nostro amico Sapo è diventato ___",
+      "buchi": 1
+    },
+    {
+      "id": 29,
+      "text": "Certo che Rocchi è proprio ___",
       "buchi": 1
     }
   ],
@@ -150,6 +210,25 @@
     "Tre falafel",
     "Le fettine panate",
     "Pippo, distruttore di universi",
-    "Latte"
+    "Latte",
+    "Claudio e Luisa",
+    "La celiachia",
+    "Lattosio",
+    "Il Gaddo",
+    "Irene",
+    "Emergency",
+    "Il pelo dei gatti",
+    "Servizio catering",
+    "Rutto libero",
+    "Pizza dell’esselunga",
+    "Piantini",
+    "Joe Tomei",
+    "Tazza di whisky",
+    "Stop pizza",
+    "Il Busi",
+    "Il Rocchi",
+    "Il Pollone",
+    "Mulin della Volpe",
+    "Professore"
   ]
 }
