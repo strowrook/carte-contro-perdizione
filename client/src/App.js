@@ -493,6 +493,13 @@ const CarteControLaPerdizione = () => {
   const handleCardClick = (card) => {
     if (selectedCards.some(c => c.id === card.id)) return;
     
+    // If all blanks are filled and user clicks a new card, reset and start new selection
+    const allBlanksFilled = filledBlanks.every(blank => blank.filled);
+    if (allBlanksFilled) {
+      setSelectedCards([]);
+      setFilledBlanks(parseBlackCardBlanks(blackCard?.text || ''));
+    }
+    
     // Find the first empty blank and fill it directly
     const emptyBlankIndex = filledBlanks.findIndex(blank => !blank.filled);
     
@@ -994,12 +1001,20 @@ const CarteControLaPerdizione = () => {
 
         {gameState === 'playing' && (
           <div className={`min-h-screen ${!isMaster() ? 'pb-64' : 'pb-8'} pt-8`}>
-            <div className="mb-8 flex justify-center">
+            <div className="mb-8 flex justify-center items-center gap-6">
               <div className={`bg-black rounded-xl p-6 shadow-2xl transform hover:scale-105 transition-transform duration-300 ${
                 isMaster() ? 'w-80 h-56' : 'w-full max-w-6xl h-auto'
               }`}>
                 {renderBlackCardWithBlanks()}
               </div>
+              {!isMaster() && filledBlanks.every(blank => blank.filled) && (
+                <button
+                  onClick={submitCards}
+                  className="px-8 py-3 bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 rounded-xl font-bold transition-all duration-300 hover:scale-105 shadow-xl animate-pulse whitespace-nowrap"
+                >
+                  Conferma Selezione
+                </button>
+              )}
             </div>
 
             {isMaster() && (
@@ -1013,56 +1028,9 @@ const CarteControLaPerdizione = () => {
               </div>
             )}
 
-            {selectedCards.length > 0 && !isMaster() && (
-              <div className="mb-6">
-                <h3 className="text-xl font-bold mb-3 text-center">
-                  Carte Selezionate ({selectedCards.length}/{blackCard?.buchi}):
-                </h3>
-                <div className="flex justify-center gap-3 flex-wrap">
-                  {selectedCards.map((card, index) => {
-                    const blankIndex = filledBlanks.findIndex(blank => blank.card && blank.card.id === card.id);
-                    return (
-                      <div
-                        key={card.id}
-                        className="relative group"
-                      >
-                        <div className="bg-white text-black rounded-xl p-4 shadow-xl w-48 h-32 flex items-start relative transform transition-all duration-300 hover:scale-105">
-                          <button
-                            onClick={() => removeSelectedCard(card.id)}
-                            className="absolute top-1 right-1 bg-red-600 text-white rounded-full p-1 hover:bg-red-700 transition-colors opacity-0 group-hover:opacity-100 z-10"
-                          >
-                            <X className="w-4 h-4" />
-                          </button>
-                          <p className="font-bold text-left text-base leading-tight pr-6" style={{fontFamily: 'Arial, sans-serif'}}>
-                            {card.text}
-                          </p>
-                        </div>
-                        {blankIndex !== -1 && (
-                          <div className="absolute -top-2 -left-2 bg-yellow-500 text-black text-xs px-2 py-1 rounded-full font-bold">
-                            {blankIndex + 1}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-                {selectedCards.length === blackCard?.buchi && filledBlanks.every(blank => blank.filled) && (
-                  <div className="text-center mt-4">
-                    <button
-                      onClick={submitCards}
-                      className="px-8 py-3 bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 rounded-xl font-bold transition-all duration-300 hover:scale-105 shadow-xl animate-pulse"
-                    >
-                      Conferma Selezione
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
-
-
 
             {!isMaster() && whiteCards.length > 0 && (
-              <div className="fixed bottom-0 left-0 right-0 z-30 bg-gradient-to-t from-black/90 via-black/50 to-transparent pt-8 pb-4">
+              <div className="fixed bottom-0 left-0 right-0 z-30 bg-gradient-to-t from-black/90 via-black/50 to-transparent pb-4">
                 <div className="overflow-x-auto scrollbar-hide px-4" style={{height: '220px'}}>
                   <div className="flex justify-center items-end gap-3" style={{width: `${whiteCards.length * 180}px`}}>
                     {whiteCards.map((card, index) => {
