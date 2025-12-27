@@ -472,19 +472,13 @@ class Room {
 
     player.score += 1;
 
-    // Rotate master
-    const activePlayers = Array.from(this.players.values()).filter(
-      (p) => !p.kicked
-    );
-    const currentMasterIndex = activePlayers.findIndex((p) => p.isMaster);
-    const nextMasterIndex = (currentMasterIndex + 1) % activePlayers.length;
-
+    // NEW LOGIC: The winner becomes the new master
     this.players.forEach((p) => {
       p.isMaster = false;
     });
 
-    activePlayers[nextMasterIndex].isMaster = true;
-    this.masterId = activePlayers[nextMasterIndex].id;
+    player.isMaster = true;
+    this.masterId = playerId;
 
     return true;
   }

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Edit2, Trash2, Save, X, AlertCircle } from 'lucide-react';
+import { Plus, Edit2, Trash2, Save, X, AlertCircle, Lock, LogOut, Eye, EyeOff } from 'lucide-react';
 
 
 
@@ -28,9 +28,26 @@ const AdminCards = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
+  // Stati per l'autenticazione
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [passwordInput, setPasswordInput] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [authError, setAuthError] = useState('');
+
+  // Verifica lo stato di autenticazione salvato al caricamento del componente
   useEffect(() => {
-    loadCards();
+    const savedAuth = sessionStorage.getItem('admin_authenticated');
+    if (savedAuth === 'true') {
+      setIsAuthenticated(true);
+    }
   }, []);
+
+  // Carica le carte solo se autenticato
+  useEffect(() => {
+    if (isAuthenticated) {
+      loadCards();
+    }
+  }, [isAuthenticated]);
 
 
   const loadCards = async () => {
@@ -208,6 +225,92 @@ const AdminCards = () => {
     }
   };
 
+  // Gestione autenticazione
+  const handleLogin = () => {
+    if (passwordInput === 'CasaDellaPerdizione!') {
+      setIsAuthenticated(true);
+      setAuthError('');
+      setPasswordInput('');
+      sessionStorage.setItem('admin_authenticated', 'true');
+    } else {
+      setAuthError('Password errata. Riprova.');
+    }
+  };
+
+  const handleLogout = () => {
+    setIsAuthenticated(false);
+    sessionStorage.removeItem('admin_authenticated');
+    // Reset degli stati delle carte
+    setCarteNere([]);
+    setCarteBianche([]);
+    setLoading(false);
+  };
+
+  // Se non autenticato, mostra la schermata di login
+  if (!isAuthenticated) {
+    return (
+      <div className="min-h-screen bg-black text-white flex items-center justify-center">
+        <div className="bg-white/10 backdrop-blur-xl rounded-3xl p-8 max-w-md w-full mx-4 border border-white/20 shadow-2xl">
+          <div className="text-center mb-8">
+            <div className="w-20 h-20 bg-red-600/20 rounded-full flex items-center justify-center mx-auto mb-4">
+              <Lock className="w-10 h-10 text-red-400" />
+            </div>
+            <h2 className="text-3xl font-black mb-2 bg-gradient-to-r from-red-500 via-purple-500 to-pink-500 bg-clip-text text-transparent">
+              Accesso Admin
+            </h2>
+            <p className="text-white/70">Inserisci la password per accedere alla gestione carte</p>
+          </div>
+
+          <div className="space-y-4">
+            <div className="relative">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                placeholder="Password di accesso"
+                value={passwordInput}
+                onChange={(e) => setPasswordInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    handleLogin();
+                  }
+                }}
+                className="w-full px-4 py-3 bg-white/10 rounded-xl border-2 border-white/20 focus:border-red-500 outline-none transition-all pr-12"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-white/60 hover:text-white"
+              >
+                {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+              </button>
+            </div>
+
+            {authError && (
+              <div className="bg-red-600/20 border border-red-600 rounded-lg p-3 flex items-center gap-2">
+                <AlertCircle className="w-5 h-5" />
+                <span className="text-red-200">{authError}</span>
+              </div>
+            )}
+
+            <button
+              onClick={handleLogin}
+              disabled={!passwordInput.trim()}
+              className="w-full px-6 py-3 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 rounded-xl font-bold text-lg transition-all duration-300 hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed shadow-xl"
+            >
+              <Lock className="w-5 h-5 inline mr-2" />
+              Accedi
+            </button>
+          </div>
+
+          <div className="mt-6 text-center">
+            <p className="text-white/50 text-sm">
+              Area riservata per l'amministratore
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (loading) {
     return (
       <div className="min-h-screen bg-black text-white flex items-center justify-center">
@@ -219,9 +322,19 @@ const AdminCards = () => {
   return (
     <div className="min-h-screen bg-black text-white p-8">
       <div className="max-w-7xl mx-auto">
-        <h1 className="text-5xl font-black mb-8 text-center bg-gradient-to-r from-red-500 via-purple-500 to-pink-500 bg-clip-text text-transparent">
-          Gestione Carte
-        </h1>
+        <div className="flex items-center justify-between mb-8">
+          <h1 className="text-5xl font-black bg-gradient-to-r from-red-500 via-purple-500 to-pink-500 bg-clip-text text-transparent">
+            Gestione Carte
+          </h1>
+          <button
+            onClick={handleLogout}
+            className="flex items-center gap-2 px-4 py-2 bg-red-600/20 hover:bg-red-600/30 rounded-xl border border-red-600/50 text-red-300 hover:text-red-200 transition-all duration-300"
+            title="Logout"
+          >
+            <LogOut className="w-5 h-5" />
+            <span className="hidden sm:inline">Logout</span>
+          </button>
+        </div>
 
         {error && (
           <div className="bg-red-600/20 border border-red-600 rounded-lg p-4 mb-6 flex items-center gap-2">
@@ -284,7 +397,7 @@ const AdminCards = () => {
               </div>
             )}
 
-            <div className="space-y-3 max-h-[600px] overflow-y-auto">
+            <div className="space-y-3 max-h-[600px] overflow-y-auto scrollbar-hide">
               {carteNere.map((carta) => (
                 <div
                   key={carta.id}
@@ -394,7 +507,7 @@ const AdminCards = () => {
               </div>
             )}
 
-            <div className="space-y-3 max-h-[600px] overflow-y-auto">
+            <div className="space-y-3 max-h-[600px] overflow-y-auto scrollbar-hide">
               {carteBianche.map((carta, index) => (
                 <div
                   key={index}
