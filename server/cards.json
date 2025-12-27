@@ -1,351 +1,524 @@
 {
-  "nere": [
-    {
-      "id": 1,
-      "text": "___: approvato dalle mamme, testato sui bambini.",
-      "buchi": 1
-    },
-    {
-      "id": 2,
-      "text": "Cosa mi porta sempre fortuna? ___",
-      "buchi": 1
-    },
-    {
-      "id": 3,
-      "text": "Un romantico a lume di candela sarebbe incompleto senza ___.",
-      "buchi": 1
-    },
-    {
-      "id": 4,
-      "text": "Qual è il mio superpotere segreto? ___",
-      "buchi": 1
-    },
-    {
-      "id": 5,
-      "text": "___ + ___ = ___",
-      "buchi": 3
-    },
-    {
-      "id": 6,
-      "text": "Nel nuovo film della Disney, Hannah Montana affronta ___ per la prima volta.",
-      "buchi": 1
-    },
-    {
-      "id": 7,
-      "text": "La guerra! A cosa serve? ___",
-      "buchi": 1
-    },
-    {
-      "id": 8,
-      "text": "___ è una trappola!",
-      "buchi": 1
-    },
-    {
-      "id": 9,
-      "text": "Che cosa sta rovinando il mio matrimonio? ___",
-      "buchi": 1
-    },
-    {
-      "id": 10,
-      "text": "Cosa uso per impressionare le ragazze? ___",
-      "buchi": 1
-    },
-    {
-      "id": 11,
-      "text": "___ è il modo migliore per iniziare la giornata.",
-      "buchi": 1
-    },
-    {
-      "id": 12,
-      "text": "La prossima frontiera della medicina: ___",
-      "buchi": 1
-    },
-    {
-      "id": 13,
-      "text": "In arresti per ___, ancora una volta...",
-      "buchi": 1
-    },
-    {
-      "id": 14,
-      "text": "___ e ___ fanno una coppia perfetta.",
-      "buchi": 2
-    },
-    {
-      "id": 15,
-      "text": "Quando sarò miliardario, erigerò una statua per commemorare ___.",
-      "buchi": 1
-    },
-    {
-      "id": 16,
-      "text": "Vorrei un kebab con ___, ___ e anche ___",
-      "buchi": 3
-    },
-    {
-      "id": 17,
-      "text": "\"Walter! Daltonismo e ___ !\"",
-      "buchi": 1
-    },
-    {
-      "id": 18,
-      "text": "____ è una cosa da fare al ristorante brasiliano",
-      "buchi": 1
-    },
-    {
-      "id": 19,
-      "text": "I celiaci dovrebbero ___",
-      "buchi": 1
-    },
-    {
-      "id": 20,
-      "text": "Cavolo, ___ è davvero un ___ a questo gioco!",
-      "buchi": 2
-    },
-    {
-      "id": 21,
-      "text": "_____ al torneo di biliardino",
-      "buchi": 1
-    },
-    {
-      "id": 22,
-      "text": "Non te la prendere, ___ è pur sempre un ___",
-      "buchi": 2
-    },
-    {
-      "id": 23,
-      "text": "Prossima vacanza: ____, ____ e ___",
-      "buchi": 3
-    },
-    {
-      "id": 24,
-      "text": "___ è il mio eroe",
-      "buchi": 1
-    },
-    {
-      "id": 25,
-      "text": "Vorrei cancellare ___ da una foto",
-      "buchi": 1
-    },
-    {
-      "id": 26,
-      "text": "Spero che ___ sparisca",
-      "buchi": 1
-    },
-    {
-      "id": 27,
-      "text": "Mi ricordo quando ci bastava ___ e ___ per fare serata!",
-      "buchi": 2
-    },
-    {
-      "id": 28,
-      "text": "Il nostro amico Sapo è diventato ___",
-      "buchi": 1
-    },
-    {
-      "id": 29,
-      "text": "Certo che Rocchi è proprio ___",
-      "buchi": 1
-    },
-    {
-      "id": 30,
-      "text": "Veronica è davvero ___ della festa!",
-      "buchi": 1
-    },
-    {
-      "id": 31,
-      "text": "Abbraccio di gruppo come cura di ___",
-      "buchi": 1
-    },
-    {
-      "id": 32,
-      "text": "Tra Claudia e Mirco non mettere ___",
-      "buchi": 1
-    },
-    {
-      "id": 33,
-      "text": "Saverio, in questi anni sei stato ___",
-      "buchi": 1
-    },
-    {
-      "id": 34,
-      "text": "Sono andato a ___ insieme a Sara e abbiamo ____",
-      "buchi": 2
-    },
-    {
-      "id": 35,
-      "text": "Lasagne e Roast Beef: ___",
-      "buchi": 1
-    },
-    {
-      "id": 36,
-      "text": "___. Ti prego, no",
-      "buchi": 1
-    },
-    {
-      "id": 37,
-      "text": "___ e ___ nella stessa escape room. Risultato: ___",
-      "buchi": 3
-    },
-    {
-      "id": 38,
-      "text": "Immagina avere gli occhi di ___ e i capelli di ___. Che figo!",
-      "buchi": 1
-    },
-    {
-      "id": 39,
-      "text": "___: è l’effetto che ___ fa a Walter",
-      "buchi": 2
-    },
-    {
-      "id": 40,
-      "text": "Date ___ a Chiara e lei ___",
-      "buchi": 2
-    },
-    {
-      "id": 41,
-      "text": "Non ho mai visto ___ fare ___",
-      "buchi": 2
-    },
-    {
-      "id": 42,
-      "text": "___ e ___ hanno in comune ___",
-      "buchi": 3
-    },
-    {
-      "id": 43,
-      "text": "___ è la ricetta di un gin tonic perfetto!",
-      "buchi": 1
-    },
-    {
-      "id": 44,
-      "text": "Il Sapo odia profondamente ___, è risaputo",
-      "buchi": 1
-    },
-    {
-      "id": 45,
-      "text": "Dovremmo portare ___ per la prossima serata panettoni!",
-      "buchi": 1
-    },
-    {
-      "id": 46,
-      "text": "___ che gran soddisfazione!",
-      "buchi": 1
-    }
-  ],
-  "bianche": [
-    "Urlare e scappare via",
-    "La pubertà",
-    "Un avocado maturo al punto giusto",
-    "I brividi",
-    "Un puledro in una manica",
-    "Leccare le cose per dichiararle tue",
-    "Il patriarcato",
-    "Gandalf",
-    "La mia collezione di vibratori high-tech giapponesi",
-    "Un gesto romantico da poco",
-    "Scientology",
-    "Un sacco di conigli",
-    "Un feto",
-    "Essere in fiamme",
-    "Gli Illuminati",
-    "Un fallo enorme",
-    "La polizia",
-    "Pacman che ingurgita compulsivamente pillole",
-    "Christopher Walken",
-    "Kamikaze",
-    "Un meme",
-    "Justin Bieber",
-    "Il capitalismo",
-    "Fare la cosa giusta",
-    "Batman",
-    "La dittatura",
-    "Uccidere i nazisti col fuoco",
-    "Il mio demone interiore",
-    "Nicolas Cage",
-    "Fare sesso con un fantasma",
-    "Una vita di tristezza",
-    "La morte",
-    "Auschwitz",
-    "Dare il cinque a milioni di angeli",
-    "Dio",
-    "Satana",
-    "Donne nei ruoli decisionali",
-    "La dimensione terza e mezza",
-    "Un attacco di cuore",
-    "Vendere armi ai bambini",
-    "Il terrorismo",
-    "Un'erezione duratura",
-    "L'olocausto",
-    "Putin che cavalca a petto nudo",
-    "Tom Cruise",
-    "Montare un cavallo verso il tramonto",
-    "Gli uomini",
-    "La mia anima",
-    "Il cancro",
-    "Papà",
-    "La masturbazione",
-    "Il mio pene",
-    "Passare gas e fingere niente",
-    "Gli alieni",
-    "Un giro in pony",
-    "Eroina",
-    "Cocaina",
-    "La marijuana",
-    "Gli zombie",
-    "I vampiri",
-    "Tre falafel",
-    "Le fettine panate",
-    "Pippo, distruttore di universi",
-    "Latte",
-    "Claudio e Luisa",
-    "La celiachia",
-    "Lattosio",
-    "Il Gaddo",
-    "Irene",
-    "Emergency",
-    "Il pelo dei gatti",
-    "Servizio catering",
-    "Rutto libero",
-    "Pizza dell’esselunga",
-    "Piantini",
-    "Joe Tomei",
-    "Tazza di whisky",
-    "Stop pizza",
-    "Il Busi",
-    "Il Rocchi",
-    "Il Pollone",
-    "Mulin della Volpe",
-    "Professore",
-    "Sexy",
-    "Guida escursionistica",
-    "Trequinti",
-    "Regina",
-    "Molestia",
-    "Che king",
-    "Piena palla",
-    "Freccette, karaoke e biliardino",
-    "Le pizze del Claudio",
-    "Non rompere i coglioni",
-    "Che accoppiata avvincente!",
-    "Preferisco un calcio nei coglioni",
-    "Ti prego, no.",
-    "Terza guerra mondiale",
-    "Uno in meno",
-    "Hanno detto che aspettano un figlio",
-    "Walter",
-    "Poledance",
-    "Regalo di compleanno",
-    "Festa",
-    "Tanti auguri",
-    "Problemi alle ginocchia",
-    "Capodanno",
-    "Fotografo di riserva",
-    "I terroni",
-    "Napoli",
-    "Una bomba",
-    "La felicità dei partecipanti",
-    "Tanta voglia di stare insieme",
-    "Hummus",
-    "I giochi del Sapo",
-    "Stare tutti insieme"
-  ]
+	"nere": [
+		{
+			"id": 1,
+			"text": "___: approvato dalle mamme, testato sui bambini.",
+			"buchi": 1
+		},
+		{
+			"id": 2,
+			"text": "___ mi porta sempre fortuna.",
+			"buchi": 1
+		},
+		{
+			"id": 3,
+			"text": "Un romantico a lume di candela sarebbe incompleto senza ___.",
+			"buchi": 1
+		},
+		{
+			"id": 4,
+			"text": "Qual è il mio superpotere segreto? ___",
+			"buchi": 1
+		},
+		{
+			"id": 5,
+			"text": "___ + ___ = ___",
+			"buchi": 3
+		},
+		{
+			"id": 6,
+			"text": "Nel nuovo film della Disney, Hannah Montana affronta ___ per la prima volta.",
+			"buchi": 1
+		},
+		{
+			"id": 8,
+			"text": "___ è una trappola!",
+			"buchi": 1
+		},
+		{
+			"id": 9,
+			"text": "___ sta rovinando il mio matrimonio!",
+			"buchi": 1
+		},
+		{
+			"id": 10,
+			"text": "Cosa uso per impressionare le ragazze? ___",
+			"buchi": 1
+		},
+		{
+			"id": 11,
+			"text": "___ è il modo migliore per iniziare la giornata.",
+			"buchi": 1
+		},
+		{
+			"id": 12,
+			"text": "La prossima frontiera della medicina: ___",
+			"buchi": 1
+		},
+		{
+			"id": 13,
+			"text": "In arresto per ___, ancora una volta...",
+			"buchi": 1
+		},
+		{
+			"id": 14,
+			"text": "___ e ___ fanno una coppia perfetta.",
+			"buchi": 2
+		},
+		{
+			"id": 15,
+			"text": "Quando sarò miliardario, erigerò una statua per commemorare ___.",
+			"buchi": 1
+		},
+		{
+			"id": 16,
+			"text": "Vorrei un kebab con ___, ___ e anche ___",
+			"buchi": 3
+		},
+		{
+			"id": 17,
+			"text": "\"Walter! Daltonismo e ___ !\"",
+			"buchi": 1
+		},
+		{
+			"id": 18,
+			"text": "___ è una cosa da fare al ristorante brasiliano",
+			"buchi": 1
+		},
+		{
+			"id": 19,
+			"text": "I celiaci dovrebbero ___",
+			"buchi": 1
+		},
+		{
+			"id": 20,
+			"text": "Cavolo, ___ è davvero un ___ a questo gioco!",
+			"buchi": 2
+		},
+		{
+			"id": 21,
+			"text": "___ al torneo di biliardino.",
+			"buchi": 1
+		},
+		{
+			"id": 22,
+			"text": "Non te la prendere, ___ è pur sempre un ___",
+			"buchi": 2
+		},
+		{
+			"id": 23,
+			"text": "Prossima vacanza: ___, ___ e ___",
+			"buchi": 3
+		},
+		{
+			"id": 24,
+			"text": "___ è il mio eroe",
+			"buchi": 1
+		},
+		{
+			"id": 25,
+			"text": "Vorrei cancellare ___ da una foto",
+			"buchi": 1
+		},
+		{
+			"id": 26,
+			"text": "Spero che ___ sparisca",
+			"buchi": 1
+		},
+		{
+			"id": 27,
+			"text": "Mi ricordo quando ci bastava ___ e ___ per fare serata!",
+			"buchi": 2
+		},
+		{
+			"id": 28,
+			"text": "Il nostro amico Sapo è diventato ___",
+			"buchi": 1
+		},
+		{
+			"id": 29,
+			"text": "Certo che Rocchi è proprio ___",
+			"buchi": 1
+		},
+		{
+			"id": 30,
+			"text": "Veronica è davvero ___ della festa!",
+			"buchi": 1
+		},
+		{
+			"id": 31,
+			"text": "Abbraccio di gruppo come cura di ___",
+			"buchi": 1
+		},
+		{
+			"id": 32,
+			"text": "Tra Claudia e Mirco non mettere ___",
+			"buchi": 1
+		},
+		{
+			"id": 33,
+			"text": "Saverio, in questi anni sei stato ___",
+			"buchi": 1
+		},
+		{
+			"id": 34,
+			"text": "Sono andato a ___ insieme a Sara e abbiamo ___",
+			"buchi": 2
+		},
+		{
+			"id": 35,
+			"text": "Lasagne e Roast Beef: ___",
+			"buchi": 1
+		},
+		{
+			"id": 36,
+			"text": "___. Ti prego, no",
+			"buchi": 1
+		},
+		{
+			"id": 37,
+			"text": "___ e ___ nella stessa escape room. Risultato: ___",
+			"buchi": 3
+		},
+		{
+			"id": 38,
+			"text": "Immagina avere gli occhi di ___ e i capelli di ___. Che figo!",
+			"buchi": 2
+		},
+		{
+			"id": 39,
+			"text": "___: è l’effetto che ___ fa a Walter",
+			"buchi": 2
+		},
+		{
+			"id": 40,
+			"text": "Date ___ a Chiara e lei ___",
+			"buchi": 2
+		},
+		{
+			"id": 41,
+			"text": "Non ho mai visto ___ fare ___",
+			"buchi": 2
+		},
+		{
+			"id": 42,
+			"text": "___ e ___ hanno in comune ___",
+			"buchi": 3
+		},
+		{
+			"id": 43,
+			"text": "___ è la ricetta di un gin tonic perfetto!",
+			"buchi": 1
+		},
+		{
+			"id": 44,
+			"text": "Il Sapo odia profondamente ___, è risaputo",
+			"buchi": 1
+		},
+		{
+			"id": 45,
+			"text": "Dovremmo portare ___ per la prossima serata panettoni!",
+			"buchi": 1
+		},
+		{
+			"id": 46,
+			"text": "___ che gran soddisfazione!",
+			"buchi": 1
+		},
+		{
+			"id": 47,
+			"text": "___, ___ e le altre malattie di ___",
+			"buchi": 3
+		},
+		{
+			"id": 48,
+			"text": "___ è la kryptonite di Lorenzo",
+			"buchi": 1
+		},
+		{
+			"id": 49,
+			"text": "Metti ___ e ___ nella stessa stanza e otterrai ___",
+			"buchi": 3
+		},
+		{
+			"id": 50,
+			"text": "\"Se ni' mondo esistesse un po' di ___, ed ognuno si 'onsiderasse suo ___ ...\"",
+			"buchi": 2
+		},
+		{
+			"id": 51,
+			"text": "\"... ci sarebbero meno ___ e meno ___, ed il mondo ne sarebbe assai più bello!\"",
+			"buchi": 2
+		},
+		{
+			"id": 52,
+			"text": "___ come botti a Capodanno",
+			"buchi": 1
+		},
+		{
+			"id": 53,
+			"text": "E anche quest’anno ___ ha ___",
+			"buchi": 2
+		},
+		{
+			"id": 54,
+			"text": "Giochiamo a Picolo, sarà ___",
+			"buchi": 1
+		},
+		{
+			"id": 55,
+			"text": "___ e tirare i pannolini dalla finestra",
+			"buchi": 1
+		},
+		{
+			"id": 56,
+			"text": "Il femminismo ___",
+			"buchi": 1
+		},
+		{
+			"id": 57,
+			"text": "___ è davvero sexy",
+			"buchi": 1
+		},
+		{
+			"id": 58,
+			"text": "Fate un’offerta a ___ se volete ___",
+			"buchi": 2
+		},
+		{
+			"id": 59,
+			"text": "Nessuno dica a ___ che ___",
+			"buchi": 2
+		},
+		{
+			"id": 60,
+			"text": "Essere in squadra con Roberto: ___",
+			"buchi": 1
+		},
+		{
+			"id": 61,
+			"text": "___, patrimonio dell’umanità",
+			"buchi": 1
+		},
+		{
+			"id": 62,
+			"text": "Ho solo bisogno di un ___ e un orgasmo",
+			"buchi": 1
+		},
+		{
+			"id": 63,
+			"text": "Lupus in fabula è ___",
+			"buchi": 1
+		},
+		{
+			"id": 64,
+			"text": "Io abolirei ___",
+			"buchi": 1
+		},
+		{
+			"id": 65,
+			"text": "Abbiamo 30 anni, ___",
+			"buchi": 1
+		},
+		{
+			"id": 66,
+			"text": "Bei tempi quelli in cui ___",
+			"buchi": 1
+		},
+		{
+			"id": 67,
+			"text": "Casa della Perdizione: ___",
+			"buchi": 1
+		},
+		{
+			"id": 68,
+			"text": "Chi è Franco? ___",
+			"buchi": 1
+		},
+		{
+			"id": 69,
+			"text": "Se dovessi stupire qualcuno, cosa diresti? ___",
+			"buchi": 1
+		},
+		{
+			"id": 70,
+			"text": "Stasera ho proprio bisogno di ___ e ___",
+			"buchi": 2
+		},
+		{
+			"id": 71,
+			"text": "Alla fine l'unica cosa che mancava ad auschwitz era ___",
+			"buchi": 1
+		},
+		{
+			"id": 72,
+			"text": "Come abitudine il Sapo dedica sempre 15 minuti al giorno a ___",
+			"buchi": 1
+		},
+		{
+			"id": 73,
+			"text": "Qual è il mio rimedio per ___? Senza dubbio ___!",
+			"buchi": 2
+		},
+		{
+			"id": 74,
+			"text": "Anzichè carbone, Babbo Natale ai bambini cattivi ora porta ___.",
+			"buchi": 1
+		}
+	],
+	"bianche": [
+		"Urlare e scappare via",
+		"La pubertà",
+		"Un avocado maturo al punto giusto",
+		"I brividi",
+		"Un puledro in una manica",
+		"Leccare le cose per dichiararle tue",
+		"Il patriarcato",
+		"Gandalf",
+		"La mia collezione di vibratori high-tech giapponesi",
+		"Un gesto romantico da poco",
+		"Scientology",
+		"Un sacco di conigli",
+		"Un feto",
+		"Essere in fiamme",
+		"Gli Illuminati",
+		"Un fallo enorme",
+		"La polizia",
+		"Pacman che ingurgita compulsivamente pillole",
+		"Christopher Walken",
+		"Kamikaze",
+		"Un meme",
+		"Barboni",
+		"Justin Bieber",
+		"Il capitalismo",
+		"Bambini africani",
+		"Barare alle Paraolimpiadi",
+		"Caldo e vellutato sesso tra pupazzi",
+		"Fisting anale con mutilati di guerra",
+		"Fare la cosa giusta",
+		"BATMAN!!!",
+		"AIDS",
+		"La dittatura",
+		"Uccidere i nazisti col fuoco",
+		"Boris, il Martello Sovietico dell'Amore",
+		"Il mio demone interiore",
+		"Nicolas Cage",
+		"Fare sesso con un fantasma",
+		"Una vita di tristezza",
+		"La morte",
+		"Auschwitz",
+		"Dare il cinque a milioni di angeli",
+		"Dio",
+		"Satana",
+		"Donne nei ruoli decisionali",
+		"La dimensione terza e mezza",
+		"Un attacco di cuore",
+		"Vendere armi ai bambini",
+		"Il terrorismo",
+		"Un'erezione duratura",
+		"L'olocausto",
+		"Putin che cavalca a petto nudo",
+		"Tom Cruise",
+		"Montare un cavallo verso il tramonto",
+		"Gli uomini",
+		"La mia anima",
+		"Il cancro",
+		"Papà",
+		"La masturbazione",
+		"Il mio pene",
+		"Passare gas e fingere niente",
+		"Gli alieni",
+		"Un giro in pony",
+		"Eroina",
+		"Cocaina",
+		"La marijuana",
+		"Gli zombie",
+		"I vampiri",
+		"Tre falafel",
+		"Le fettine panate",
+		"Pippo, distruttore di universi",
+		"Latte",
+		"Claudio e Luisa",
+		"La celiachia",
+		"Lattosio",
+		"Il Gaddo",
+		"Irene",
+		"Emergency",
+		"Il pelo dei gatti",
+		"Servizio catering",
+		"Rutto libero",
+		"Pizza dell’esselunga",
+		"Piantini",
+		"Joe Tomei",
+		"Tazza di whisky",
+		"Stop pizza",
+		"Il Busi",
+		"Il Rocchi",
+		"Il Pollone",
+		"Mulin della Volpe",
+		"Professore",
+		"Sexy",
+		"Guida escursionistica",
+		"Trequinti Trekking",
+		"Regina",
+		"Molestia",
+		"Che king",
+		"Piena palla",
+		"Freccette, karaoke e biliardino",
+		"Le pizze del Claudio",
+		"Non rompere i coglioni",
+		"Che accoppiata avvincente!",
+		"Preferisco un calcio nei coglioni",
+		"Ti prego, no.",
+		"Terza guerra mondiale",
+		"Uno in meno",
+		"Hanno detto che aspettano un figlio",
+		"Walter",
+		"Poledance",
+		"Regalo di compleanno",
+		"Festa",
+		"Salsa BBQ",
+		"Tanti auguri",
+		"Problemi alle ginocchia",
+		"Capodanno",
+		"Fotografo di riserva",
+		"I terroni",
+		"Napoli",
+		"Una bomba",
+		"La felicità dei partecipanti",
+		"Tanta voglia di stare insieme",
+		"Hummus",
+		"Diarrea fulminante",
+		"I giochi del Sapo",
+		"Stare tutti insieme",
+		"Chiara",
+		"Phranduil",
+		"Il Cinquini che balla",
+		"La tesi di Sara",
+		"Giocando a D&D",
+		"Un preludio di morte",
+		"Un’esperienza mistica",
+		"Le superchicche",
+		"Gli assistenti sociali",
+		"La coppia lesbo",
+		"Sara",
+		"Veronica",
+		"Saverio",
+		"Sono arrivati i caramba",
+		"Che piaga",
+		"Il Cinquini ballava la samba",
+		"Il gioco di carte del Santini",
+		"Ilaria come guida turistica",
+		"Farsi schioccare il collo dal Poli",
+		"Il gusto gioia",
+		"Un appuntamento con il Poli",
+		"Il trauma dell’intero gruppo",
+		"Gli/le ex del gruppo",
+		"+ gatti - bambini",
+		"Metri di shottini come fossero acqua",
+		"Bei tempi",
+		"Che disagio",
+		"Ti offro una pizza del Pescatore!",
+		"Le trazioni di Sara"
+	]
 }

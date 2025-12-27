@@ -649,10 +649,24 @@ const CarteControLaPerdizione = () => {
     if (!blackCard || !submissions || submissions.length === 0) return [];
     
     return submissions.map((submission, index) => {
-      let filledText = blackCard.text;
+      // Create filled blanks array for proper rendering
+      const parts = blackCard.text.split('___');
+      const filledBlanks = [];
       
-      // Replace each ___ with the corresponding card text
-      submission.cards.forEach((card, cardIndex) => {
+      parts.forEach((part, partIndex) => {
+        filledBlanks.push({ text: part, type: 'text' });
+        if (partIndex < parts.length - 1 && submission.cards[partIndex]) {
+          filledBlanks.push({ 
+            text: submission.cards[partIndex].text, 
+            type: 'card',
+            card: submission.cards[partIndex]
+          });
+        }
+      });
+      
+      // Also create the full filled text as fallback
+      let filledText = blackCard.text;
+      submission.cards.forEach((card) => {
         filledText = filledText.replace('___', card.text);
       });
       
@@ -661,6 +675,7 @@ const CarteControLaPerdizione = () => {
         playerId: submission.playerId,
         playerName: submission.playerName || `Giocatore ${index + 1}`,
         text: filledText,
+        filledBlanks: filledBlanks,
         originalSubmission: submission
       };
     });
@@ -1210,17 +1225,9 @@ const CarteControLaPerdizione = () => {
 
           return (
             <div className="min-h-screen py-8">
-              <div className="mb-8 flex justify-center">
-                <div className="bg-black border-4 border-white rounded-xl p-6 w-80 h-56 shadow-2xl">
-                  <p className="text-2xl font-bold leading-relaxed text-left" style={{fontFamily: 'Arial Black, sans-serif'}}>
-                    {blackCard?.text}
-                  </p>
-                </div>
-              </div>
-
-              <h3 className="text-3xl font-bold mb-6 text-center flex items-center justify-center gap-3">
+              <h3 className="text-3xl font-bold mb-8 text-center flex items-center justify-center gap-3">
                 <Crown className="w-8 h-8 text-yellow-400" />
-                Valuta le Carte Nere Riempite
+                Valuta le Carte Riempite
               </h3>
 
               {filledCards.length > 0 ? (
@@ -1236,8 +1243,20 @@ const CarteControLaPerdizione = () => {
                   <div className="flex-1 max-w-4xl">
                     {currentCard && (
                       <div className="bg-black border-4 border-white rounded-xl p-8 shadow-2xl mb-4">
-                        <p className="text-3xl font-bold leading-relaxed text-center" style={{fontFamily: 'Arial Black, sans-serif'}}>
-                          {currentCard.text}
+                        <p className="text-3xl font-bold leading-relaxed text-center text-white" style={{fontFamily: 'Arial Black, sans-serif'}}>
+                          {currentCard.filledBlanks && currentCard.filledBlanks.length > 0 ? (
+                            currentCard.filledBlanks.map((element, i) => (
+                              element.type === 'text' ? (
+                                <span key={i}>{element.text}</span>
+                              ) : (
+                                <span key={i} className="inline-block mx-1 px-2 py-1 bg-white text-black rounded border border-gray-400 font-bold">
+                                  {element.text}
+                                </span>
+                              )
+                            ))
+                          ) : (
+                            currentCard.text
+                          )}
                         </p>
                       </div>
                     )}
@@ -1291,13 +1310,31 @@ const CarteControLaPerdizione = () => {
                     {selectedSubmission && (
                       <div className="mb-6">
                         <div className="bg-black border-4 border-white rounded-xl p-6 mb-4">
-                          <p className="text-lg font-bold text-center leading-relaxed" style={{fontFamily: 'Arial Black, sans-serif'}}>
+                          <p className="text-lg font-bold text-center leading-relaxed text-white" style={{fontFamily: 'Arial Black, sans-serif'}}>
                             {(() => {
-                              let filledText = blackCard.text;
-                              selectedSubmission.cards.forEach((card) => {
-                                filledText = filledText.replace('___', card.text);
+                              // Create filled blanks for modal preview
+                              const parts = blackCard.text.split('___');
+                              const filledBlanks = [];
+                              
+                              parts.forEach((part, partIndex) => {
+                                filledBlanks.push({ text: part, type: 'text' });
+                                if (partIndex < parts.length - 1 && selectedSubmission.cards[partIndex]) {
+                                  filledBlanks.push({ 
+                                    text: selectedSubmission.cards[partIndex].text, 
+                                    type: 'card'
+                                  });
+                                }
                               });
-                              return filledText;
+                              
+                              return filledBlanks.map((element, i) => (
+                                element.type === 'text' ? (
+                                  <span key={i}>{element.text}</span>
+                                ) : (
+                                  <span key={i} className="inline-block mx-1 px-2 py-1 bg-white text-black rounded border border-gray-400 font-bold">
+                                    {element.text}
+                                  </span>
+                                )
+                              ));
                             })()}
                           </p>
                         </div>
