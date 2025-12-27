@@ -118,6 +118,7 @@ const CarteControLaPerdizione = () => {
   const [kickVotes, setKickVotes] = useState({});
   const [winnerMessage, setWinnerMessage] = useState('');
   const [showWinnerMessage, setShowWinnerMessage] = useState(false);
+  const [currentWinner, setCurrentWinner] = useState(null);
   const [isLandscape, setIsLandscape] = useState(true);
   const [isAttemptingReconnect, setIsAttemptingReconnect] = useState(false);
   const [reconnectAttempted, setReconnectAttempted] = useState(false);
@@ -127,6 +128,7 @@ const CarteControLaPerdizione = () => {
   const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
   const [showWinnerModal, setShowWinnerModal] = useState(false);
   const [selectedSubmission, setSelectedSubmission] = useState(null);
+  const [isSelectionConfirmed, setIsSelectionConfirmed] = useState(false);
 
   // Detect demo mode
   const isDemoMode = window.location.pathname === '/demo-master' || window.location.pathname === '/demo-player';
@@ -225,6 +227,7 @@ const CarteControLaPerdizione = () => {
       const newBlanks = parseBlackCardBlanks(blackCard.text);
       setFilledBlanks(newBlanks);
       setSelectedCards([]);
+      setIsSelectionConfirmed(false);
     }
   }, [blackCard?.text]);
 
@@ -313,6 +316,9 @@ const CarteControLaPerdizione = () => {
       setPlayers(room.players);
       setSelectedCards([]);
       setSubmissions([]);
+      setIsSelectionConfirmed(false);
+      setCurrentWinner(null);
+      setShowWinnerMessage(false);
       
       // Force immediate initialization of filledBlanks
       const newBlanks = parseBlackCardBlanks(room.blackCard?.text || '');
@@ -341,7 +347,17 @@ const CarteControLaPerdizione = () => {
     socket.on('winnerSelected', ({ winnerId, winnerName, room }) => {
       setPlayers(room.players);
       setCurrentRoom(room);
-      setWinnerMessage(`🎉 ${winnerName} ha vinto questo round!`);
+      setCurrentWinner({ id: winnerId, name: winnerName });
+      
+      // Show different messages based on player type
+      if (winnerId === currentPlayerId) {
+        setWinnerMessage(`🎉 Hai vinto questo round!`);
+      } else if (isMaster()) {
+        setWinnerMessage(`⏳ Attendere il prossimo round...`);
+      } else {
+        setWinnerMessage(`❌ Hai perso questo turno. Vince: ${winnerName}`);
+      }
+      
       setShowWinnerMessage(true);
     });
 
@@ -480,6 +496,9 @@ const CarteControLaPerdizione = () => {
     setCurrentSlideIndex(0);
     setShowWinnerModal(false);
     setSelectedSubmission(null);
+    setIsSelectionConfirmed(false);
+    setCurrentWinner(null);
+    setShowWinnerMessage(false);
 
     window.history.pushState({}, '', '/');
   }, [roomCode, setIsFullscreen]);
@@ -553,6 +572,7 @@ const CarteControLaPerdizione = () => {
 
     const cardIds = selectedCards.map(c => c.id);
     socket.emit('submitCards', { roomCode, cardIds });
+    setIsSelectionConfirmed(true);
   };
 
   const parseBlackCardBlanks = (text) => {
@@ -812,20 +832,37 @@ const CarteControLaPerdizione = () => {
 
   return (
     <div className="min-h-screen bg-black text-white p-4 relative overflow-hidden">
-      {/* Messaggio di vittoria */}
+      {/* Messaggio di vittoria/sconfitta */}
       {showWinnerMessage && (
         <div 
           className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 backdrop-blur-sm animate-fade-in"
           onClick={closeWinnerMessage}
         >
           <div 
-            className="bg-gradient-to-r from-yellow-400 via-orange-500 to-red-500 text-white rounded-3xl p-8 shadow-2xl max-w-md mx-4 transform hover:scale-105 transition-all duration-300 cursor-pointer border-4 border-white/30"
+            className={`rounded-3xl p-8 shadow-2xl max-w-md mx-4 transform hover:scale-105 transition-all duration-300 cursor-pointer border-4 border-white/30 ${
+              currentWinner?.id === currentPlayerId
+                ? 'bg-gradient-to-r from-green-400 to-green-600'
+                : isMaster()
+                ? 'bg-gradient-to-r from-blue-400 to-blue-600'
+                : 'bg-gradient-to-r from-red-500 to-red-700'
+            } text-white`}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="text-center">
-              <Crown className="w-16 h-16 mx-auto mb-4 text-yellow-100 animate-bounce" />
+              {currentWinner?.id === currentPlayerId ? (
+                <Crown className="w-16 h-16 mx-auto mb-4 text-yellow-100 animate-bounce" />
+              ) : isMaster() ? (
+                <Crown className="w-16 h-16 mx-auto mb-4 text-blue-100 animate-pulse" />
+              ) : (
+                <X className="w-16 h-16 mx-auto mb-4 text-red-100" />
+              )}
               <h2 className="text-3xl font-black mb-2" style={{fontFamily: 'Impact, "Arial Black", sans-serif'}}>
-                VITTORIA!
+                {currentWinner?.id === currentPlayerId
+                  ? 'VITTORIA!'
+                  : isMaster()
+                  ? 'ATTESA'
+                  : 'SCONFITTA'
+                }
               </h2>
               <p className="text-xl font-bold leading-tight">
                 {winnerMessage}
@@ -1133,9 +1170,14 @@ const CarteControLaPerdizione = () => {
               {!isMaster() && filledBlanks.every(blank => blank.filled) && (
                 <button
                   onClick={submitCards}
-                  className="px-8 py-3 bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 rounded-xl font-bold transition-all duration-300 hover:scale-105 shadow-xl animate-pulse whitespace-nowrap"
+                  disabled={isSelectionConfirmed}
+                  className={`px-8 py-3 rounded-xl font-bold transition-all duration-300 shadow-xl whitespace-nowrap ${
+                    isSelectionConfirmed 
+                      ? 'bg-gray-600 text-gray-400 cursor-not-allowed' 
+                      : 'bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 hover:scale-105'
+                  }`}
                 >
-                  Conferma Selezione
+                  {isSelectionConfirmed ? 'Confermato' : 'Conferma Selezione'}
                 </button>
               )}
             </div>
