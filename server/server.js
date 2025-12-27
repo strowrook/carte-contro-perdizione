@@ -210,7 +210,7 @@ const rooms = new Map();
 
 
 class Room {
-  constructor(code, hostId, hostName) {
+  constructor(code, hostId, hostName, isEmpty = false) {
     this.code = code;
     this.players = new Map();
     this.disconnectedPlayers = new Map(); // Track temporarily disconnected players
@@ -225,11 +225,20 @@ class Room {
     this.hostId = hostId;
     this.disconnectTimeout = null;
     this.RECONNECT_TIMEOUT = 30000; // 30 seconds
+    this.isEmpty = isEmpty; // Track if this is an empty room for board display
 
-    this.addPlayer(hostId, hostName, true);
+    // Only add player if not an empty room
+    if (!isEmpty) {
+      this.addPlayer(hostId, hostName, true);
+    }
   }
 
   addPlayer(id, name, isHost = false) {
+    // For empty rooms, if no players exist, make the first player the host
+    if (this.isEmpty && this.players.size === 0) {
+      isHost = true;
+    }
+    
     this.players.set(id, {
       id,
       name,
@@ -555,7 +564,7 @@ io.on("connection", (socket) => {
       }
 
       const roomCode = Math.random().toString(36).substring(2, 8).toUpperCase();
-      const room = new Room(roomCode, socket.id, playerName.trim());
+      const room = new Room(roomCode, socket.id, playerName.trim(), false);
       rooms.set(roomCode, room);
 
       socket.join(roomCode);
@@ -568,6 +577,24 @@ io.on("connection", (socket) => {
     } catch (error) {
       logger.error("Errore nella creazione stanza:", error.message);
       socket.emit("error", { message: "Errore interno nella creazione della stanza" });
+    }
+  });
+
+  socket.on("createEmptyRoom", () => {
+    try {
+      const roomCode = Math.random().toString(36).substring(2, 8).toUpperCase();
+      const room = new Room(roomCode, socket.id, null, true); // Empty room
+      rooms.set(roomCode, room);
+
+      socket.join(roomCode);
+      socket.emit("emptyRoomCreated", {
+        roomCode,
+        room: room.getState(),
+      });
+
+    } catch (error) {
+      logger.error("Errore nella creazione stanza vuota:", error.message);
+      socket.emit("error", { message: "Errore interno nella creazione della stanza vuota" });
     }
   });
 
@@ -972,6 +999,15 @@ io.on("connection", (socket) => {
         });
         
         break; // Esci dopo aver trovato e processato il giocatore
+      } else if (room.isEmpty && room.hostId === socket.id) {
+        // For empty rooms (board display), handle disconnection differently
+        // Don't auto-delete the room if board disconnects, just mark it as needing reconnection
+        logger.info(`Empty room ${roomCode} board disconnected - room stays alive for other players`);
+        
+        // Don't emit playerDisconnected for empty room host since it's not a player
+        // Just let the room exist until a real player joins or it times out naturally
+        
+        break;
       }
     }
   });

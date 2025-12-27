@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import './index.css';
 import App from './App';
 import AdminCards from './AdminCards';
+import QRBoard from './QRBoard';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import reportWebVitals from './reportWebVitals';
 
@@ -13,6 +14,7 @@ root.render(
     <BrowserRouter>
       <Routes>
         <Route path="/admin" element={<AdminCards />} />
+        <Route path="/qr" element={<QRBoard />} />
         {process.env.NODE_ENV === 'development' && (
           <>
             <Route path="/demo-master" element={<App />} />
