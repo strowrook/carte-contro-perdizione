@@ -37,7 +37,10 @@ const io = require('socket.io')(http, {
     origin: "*",
     methods: ["GET", "POST"]
   },
-  path: '/ws'
+  path: '/ws',
+  heartbeat: '5s',
+  pingTimeout: 10000,
+  pingInterval: 5000
 });
 
 
@@ -224,7 +227,7 @@ class Room {
     this.usedWhiteCards = [];
     this.hostId = hostId;
     this.disconnectTimeout = null;
-    this.RECONNECT_TIMEOUT = 30000; // 30 seconds
+    this.RECONNECT_TIMEOUT = 300000; // 5 minutes (increased from 30s to handle mobile app switching)
     this.isEmpty = isEmpty; // Track if this is an empty room for board display
 
     // Only add player if not an empty room

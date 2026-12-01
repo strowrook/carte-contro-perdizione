@@ -19,7 +19,8 @@ const QRBoard = () => {
   const [isConnected, setIsConnected] = useState(false);
   const [connectionError, setConnectionError] = useState('');
   
-  const qrRef = useRef(null);
+  // eslint-disable-next-line no-unused-vars
+const qrRef = useRef(null);
 
   // Generate QR code for room with transparent background and white color
   const generateQRCode = (code) => {

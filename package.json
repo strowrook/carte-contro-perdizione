@@ -23,13 +23,11 @@
     "start": "cd server && NODE_ENV=production node server.js",
     "dev": "cd server && NODE_ENV=development nodemon server.js",
     "client": "cd client && npm start",
-
     "build:client": "cd client && npm run build",
     "build:executable:all": "pkg . && cp server/cards.json output/",
     "install:all": "cd server && npm install && cd ../client && npm install",
     "install:server": "cd server && npm install",
     "install:client": "cd client && npm install",
-    
     "setup": "node scripts/setup.js",
     "build": "node scripts/build.js",
     "package": "node scripts/package.js",

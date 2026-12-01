@@ -134,6 +134,37 @@ const CarteControLaPerdizione = () => {
   const isDemoMode = window.location.pathname === '/demo-master' || window.location.pathname === '/demo-player';
   const isDemoMaster = window.location.pathname === '/demo-master';
 
+  // Handle app state changes (background/foreground) to preserve connection
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        // App went to background - mark session state to try reconnection when returning
+        if (gameState !== 'menu' && playerName && roomCode && currentPlayerId) {
+          setIsAttemptingReconnect(true);
+        }
+      } else {
+        // App came to foreground - ensure reconnection attempt
+        if (reconnectAttempted === false && isAttemptingReconnect === false) {
+          setIsAttemptingReconnect(true);
+        }
+      }
+    };
+
+    const handlePageHide = () => {
+      if (gameState !== 'menu' && playerName && roomCode && currentPlayerId) {
+        saveSessionState(gameState, playerName, roomCode, currentPlayerId, currentRoom);
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    document.addEventListener('pagehide', handlePageHide);
+
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      document.removeEventListener('pagehide', handlePageHide);
+    };
+  }, [gameState, playerName, roomCode, currentPlayerId, currentRoom, reconnectAttempted, isAttemptingReconnect]);
+
   // Funzione per chiudere il messaggio di vittoria
   const closeWinnerMessage = useCallback(() => {
     setShowWinnerMessage(false);
@@ -229,7 +260,7 @@ const CarteControLaPerdizione = () => {
       setSelectedCards([]);
       setIsSelectionConfirmed(false);
     }
-  }, [blackCard?.text]);
+  }, [blackCard]);
 
   // Check landscape orientation
   useEffect(() => {
@@ -746,14 +777,14 @@ const CarteControLaPerdizione = () => {
   };
 
   // Helper functions - define early to avoid hoisting issues
-  const getCurrentPlayer = () => {
+  const getCurrentPlayer = useCallback(() => {
     return players.find(p => p.id === currentPlayerId);
-  };
+  }, [players, currentPlayerId]);
 
-  const isMaster = () => {
+  const isMaster = useCallback(() => {
     const player = getCurrentPlayer();
     return player?.isMaster || false;
-  };
+  }, [getCurrentPlayer]);
 
   const isRoomHost = () => {
     const player = getCurrentPlayer();
@@ -767,7 +798,7 @@ const CarteControLaPerdizione = () => {
       setShowWinnerModal(false);
       setSelectedSubmission(null);
     }
-  }, [gameState]);
+  }, [gameState, isMaster]);
 
 
   const copyRoomCode = () => {
